@@ -1,0 +1,22 @@
+import { IWalletAddressField } from '../wallet-address-field.interface';
+import { ILangField } from '../lang-field.interface';
+import { IBlockedField } from '../blocked-field.inteface';
+import { IEntity } from '../entity.interface';
+
+export interface IAccountBase extends IWalletAddressField, IBlockedField, ILangField {
+  avatarId?: string;
+  nickname: string;
+  rating: number;
+  snk: number;
+  bnb: number;
+  usdt: number;
+  tickets: number;
+  wins: number;
+  loses: number;
+  games: number;
+  listGame: number;
+  firstGame: number;
+  withdrawBlocked: boolean;
+}
+
+export interface IAccount extends IEntity, IAccountBase {}
