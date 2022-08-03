@@ -7,4 +7,5 @@ export enum TokenPattern {
 
 export enum TokenEntityType {
   ACCOUNT = 'account',
+  EMPLOYEE = 'employee',
 }

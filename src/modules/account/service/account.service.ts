@@ -10,7 +10,7 @@ import {
   IAccountService,
   IAccountUpdate,
 } from './account.service.interface';
-import { IAccount, IAccountBase } from 'lib/interfaces/models/account.interface';
+import { IAccount } from 'lib/interfaces/models/account.interface';
 import { ACCOUNT_CLIENT } from '../account.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { TokenEntityType, TokenPattern } from 'lib/enums/models/token.enums';
@@ -19,7 +19,7 @@ import { INonceWithMessage } from 'lib/interfaces/models/nonce.interface';
 import { NoncePattern } from 'lib/enums/models/nonce.enums';
 import { Account } from 'modules/account/service/account.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Like, Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { BaseService } from 'lib/services/base/base.service';
 
@@ -73,10 +73,6 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
     if (account.blocked) {
       throw new BadRequestException('Account is blocked');
     }
-
-    // if (!account.active) {
-    //   account = await this.updateOne({ id: account.id }, { active: true });
-    // }
 
     const tokens: IEntityTokens = await this.client
       .send(TokenPattern.CREATE, {
@@ -140,18 +136,6 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
 
     if (findData.lang) {
       query.lang = findData.lang;
-    }
-
-    if (findData.phone) {
-      query.phone = Like(`%${findData.phone}%`);
-    }
-
-    if (findData.fullName) {
-      query.fullName = Like(`%${findData.fullName}%`);
-    }
-
-    if (_.isBoolean(findData.active)) {
-      query.active = findData.active;
     }
 
     if (findData.avatarId) {

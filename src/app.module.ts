@@ -13,7 +13,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MigrationModule } from 'lib/modules/migration/migration.module';
 import { migrations } from './migrations';
-import { SmartStatsModule } from './modules/smart-stats/smart-stats.module';
 import { ShutdownServiceModule } from './lib/modules/shutdown/shutdown.service.module';
 
 @Module({
@@ -31,7 +30,6 @@ import { ShutdownServiceModule } from './lib/modules/shutdown/shutdown.service.m
     NonceModule,
     TokenModule,
     MigrationModule.register({ migrations }),
-    SmartStatsModule,
   ],
 })
 export class AppModule implements NestModule {

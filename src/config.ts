@@ -1,7 +1,6 @@
 import { config as dotConfig } from 'dotenv';
 import _ from 'lodash';
 import { stringToBoolean } from './lib/utils/helpers/string.helper';
-import { SmartEventContractType } from './lib/enums/models/smart-event.enums';
 
 dotConfig();
 
@@ -56,8 +55,8 @@ export const config = () => ({
   web3: {
     urls: _.split(process.env.SMART_EVENT_URLS, ','),
     contracts: {
-      [SmartEventContractType.ARTIFACT_SHOP]: '0xa64054fBa4DF4229e3A0DA33bda3399202648296',
-      [SmartEventContractType.SNAKE_EGGS_SHOP]: '0x46Fa562b41C4e9c941b7b6B01C627C9feB825a3B',
+      // [SmartEventContractType.ARTIFACT_SHOP]: '0xa64054fBa4DF4229e3A0DA33bda3399202648296',
+      // [SmartEventContractType.SNAKE_EGGS_SHOP]: '0x46Fa562b41C4e9c941b7b6B01C627C9feB825a3B',
       // "snakeArtifactsNFT": "0x4021A841F33b037Bd25c8eDF84D668d44c7aFB2a",
       // "snakeEggsNFT": "0xac531FC69C64f7fd8E5BeA674FF8c2fd38c3734f",
       // "snakesNFT": "0x60eeA3b56dCb94b2FF00167e53C4714DbBeC7952",

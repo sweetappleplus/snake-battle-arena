@@ -1,37 +1,81 @@
-import { IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsUUID } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsNumber, IsString } from 'class-validator';
 import { ApiProperty, IntersectionType } from '@nestjs/swagger';
 import { IAccount, IAccountBase } from 'lib/interfaces/models/account.interface';
 import { LangFieldDto } from '../lang-field.dto';
 import { WalletAddressFieldDto } from '../wallet-address-field.dto';
 import { BlockedFieldDto } from '../blocked-field.dto';
-import { IsMobilePhone } from '../../utils/validate.utils';
 import { BaseDto } from '../base.dto';
+import { NicknameFieldDto } from '../nickname-field.dto';
 
 export class AccountBaseDto
   extends IntersectionType(
-    IntersectionType(FullNameFiledDto, BlockedFieldDto),
+    IntersectionType(NicknameFieldDto, BlockedFieldDto),
     IntersectionType(LangFieldDto, WalletAddressFieldDto),
   )
   implements IAccountBase {
-  @IsEmail()
-  @IsNotEmpty()
-  @ApiProperty()
-  email: string;
-
-  @ApiProperty({ description: 'Mobile phone number' })
-  @IsNotEmpty()
-  @IsMobilePhone()
-  phone: string;
-
   @IsBoolean()
   @IsNotEmpty()
   @ApiProperty()
   active: boolean;
 
-  @ApiProperty({ required: false, type: () => ReferralDto })
-  @IsOptional()
-  @IsUUID()
-  referral?: string;
+  @IsString()
+  @ApiProperty({ required: false })
+  avatarId?: string;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  rating: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  snk: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  bnb: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  usdt: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  tickets: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  wins: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  loses: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  games: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  listGame: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  firstGame: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  withdrawBlocked: boolean;
 }
 
 export class AccountDto extends IntersectionType(BaseDto, AccountBaseDto) implements IAccount {}
