@@ -90,7 +90,7 @@ export class NonceService implements INonceService {
       },
     });
 
-    return address === data.walletAddress;
+    return address.toLowerCase() === data.walletAddress.toLowerCase();
   }
 
   private generateValue() {

@@ -5,15 +5,15 @@ import { stringToBoolean } from './lib/utils/helpers/string.helper';
 dotConfig();
 
 export const config = () => ({
-  port: process.env.PORT || 25000,
+  port: process.env.PORT || 20000,
   host: process.env.HOST || '0.0.0.0',
   postgres: {
     type: 'postgres',
     host: process.env.POSTGRES_HOST || 'localhost',
     port: process.env.POSTGRES_PORT || 5432,
     username: process.env.POSTGRES_USER || 'postgres',
-    password: process.env.POSTGRES_PASSWORD || '111111',
-    database: process.env.POSTGRES_DB_NAME || 'crypto-snake-battle-arena',
+    password: process.env.POSTGRES_PASSWORD || 'mypassword',
+    database: process.env.POSTGRES_DB_NAME || 'snake-battle-arena',
     entities: ['dist/**/*.entity{.ts,.js}'],
     synchronize: true,
     ssl: process.env.NODE_ENV === 'production',
@@ -30,7 +30,7 @@ export const config = () => ({
   isProduction: process.env.NODE_ENV === 'production',
   rmq: {
     urls: [process.env.RABBIT_MQ_URL || 'amqp://localhost:5672'],
-    queue: 'referral_queue',
+    queue: 'arena_queue',
     queueOptions: {
       durable: false,
     },
@@ -44,7 +44,7 @@ export const config = () => ({
       expiresIn: _.toNumber(process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS) || 30,
     },
   },
-  nonceMessageName: process.env.METAMASK_POPUP_NAME || 'Crypto snake referral auth sign',
+  nonceMessageName: process.env.METAMASK_POPUP_NAME || 'Snake battle arena auth sign',
   maxNonceCount: _.toNumber(process.env.MAX_NONCE_COUNT) || 5,
   whiteListDomain: _.split(process.env.WHITE_LIST_DOMAINS || 'localhost', ','),
   staticSalts: {
