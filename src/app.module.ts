@@ -14,6 +14,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MigrationModule } from 'lib/modules/migration/migration.module';
 import { migrations } from './migrations';
 import { ShutdownServiceModule } from './lib/modules/shutdown/shutdown.service.module';
+import { TransactionModule } from './modules/transaction/transaction.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { ShutdownServiceModule } from './lib/modules/shutdown/shutdown.service.m
     AccountModule,
     NonceModule,
     TokenModule,
+    TransactionModule,
     MigrationModule.register({ migrations }),
   ],
 })

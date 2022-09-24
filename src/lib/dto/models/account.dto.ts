@@ -18,6 +18,11 @@ export class AccountBaseDto
   @ApiProperty()
   active: boolean;
 
+  @IsBoolean()
+  @IsNotEmpty()
+  @ApiProperty()
+  inGame: boolean;
+
   @IsString()
   @ApiProperty({ required: false })
   avatarId?: string;

@@ -1,0 +1,36 @@
+import { IBattle, IBattleBase } from '../../../lib/interfaces/models/battle.interface';
+import { ICountResult, IPaginateOptions, IPaginateResult } from '../../../lib/interfaces/paginate.interface';
+import { IAccount } from '../../../lib/interfaces/models/account.interface';
+import { Currency } from '../../../lib/enums/common.enums';
+
+export interface IBattleService {
+  find?(data: IBattleEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattle>>;
+
+  listBattles?(data: IBattleListEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattle>>;
+
+  count?(data: IBattleEntityQuery): Promise<ICountResult>;
+
+  createAutoBattle(data: IAutoBattleCreate): Promise<IBattle>;
+
+  createBattleFromList(data: IBattleCreateFromList): Promise<IBattle>;
+}
+
+export interface IBattleEntityQuery extends Partial<IBattleBase> {
+  id?: string;
+  ids?: string[];
+}
+
+export interface IBattleListEntityQuery {
+  amount?: number;
+  currency?: Currency;
+  account: IAccount;
+}
+
+export interface IAutoBattleCreate extends Pick<IBattleBase, 'amount' | 'currency'> {
+  account: IAccount;
+}
+
+export interface IBattleCreateFromList {
+  id: string;
+  account: IAccount;
+}

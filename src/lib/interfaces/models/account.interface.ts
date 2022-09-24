@@ -17,6 +17,7 @@ export interface IAccountBase extends IWalletAddressField, IBlockedField, ILangF
   listGame: number;
   firstGame: number;
   withdrawBlocked: boolean;
+  inGame: boolean;
 }
 
 export interface IAccount extends IEntity, IAccountBase {}

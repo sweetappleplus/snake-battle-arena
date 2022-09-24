@@ -1,0 +1,1 @@
+export const BATTLE_CLIENT = 'BATTLE_CLIENT';

@@ -55,6 +55,9 @@ export class Account extends BaseEntity implements IAccount {
   withdrawBlocked: boolean;
 
   @Column({ default: false, nullable: false })
+  inGame: boolean;
+
+  @Column({ default: false, nullable: false })
   blocked: boolean;
 
   @Index()
