@@ -18,6 +18,7 @@ import {
 } from './battleGame.service.interface';
 import { IBattle } from '../../../lib/interfaces/models/battle.interface';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
+import { BattlePattern } from '../../../lib/enums/models/battle.enums';
 
 @Injectable()
 export class BattleGameService extends BaseService<IBattleGame, BattleGame> implements IBattleGameService {
@@ -50,6 +51,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       },
       {
         start: true,
+        finish: false,
       },
     );
   }
@@ -79,11 +81,9 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       finish: false,
     });
 
-    // сделать rpc
     const battle: IBattle = await this.client
-      .send(AccountPattern.UPDATE_ONE, {
-        query: { id: data.account },
-        update: { inGame: true },
+      .send(BattlePattern.FIND_ONE, {
+        query: { id: battleGame.id },
       })
       .toPromise();
 
@@ -96,11 +96,15 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       }
     }
 
-    if (battle.players === 0) {
-      // const updateDataBattle = { open: true, players: 1 };
-      // const updateDataGame = { finish: true, duration: data.duration };
-    } else {
-    }
+    await super.updateOne(
+      {
+        id: battleGame.id,
+      },
+      {
+        finish: true,
+        duration: data.duration,
+      },
+    );
 
     await this.client
       .send(AccountPattern.UPDATE_ONE, {
@@ -108,5 +112,45 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         update: { inGame: false },
       })
       .toPromise();
+
+    const updatedBattle: IBattle = await this.client
+      .send(BattlePattern.UPDATE_ONE, {
+        query: { id: battleGame.id },
+        update: { open: battle.players === 0, players: battle.players + 1 },
+      })
+      .toPromise();
+
+    if (updatedBattle.players === 2) {
+      const result = await super.find(
+        { battle: updatedBattle.id },
+        {
+          limit: 10,
+          sort: '-score',
+        },
+      );
+
+      if (result.total === 2) {
+        let winner;
+        // let looser;
+
+        if (result.docs[0].score > result.docs[1].score) {
+          winner = result.docs[0].account.id;
+          // looser = result.docs[1].account.id;
+        } else {
+          winner = result.docs[1].account.id;
+          // looser = result.docs[0].account.id;
+        }
+
+        if (winner) {
+          // const updatedBattle: IBattle =
+          await this.client
+            .send(BattlePattern.UPDATE_ONE, {
+              query: { id: battleGame.id },
+              update: { winner },
+            })
+            .toPromise();
+        }
+      }
+    }
   }
 }

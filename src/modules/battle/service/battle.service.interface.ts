@@ -6,6 +6,10 @@ import { Currency } from '../../../lib/enums/common.enums';
 export interface IBattleService {
   find?(data: IBattleEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattle>>;
 
+  findOne(findData: IBattleEntityQuery): Promise<IBattle>;
+
+  updateOne(findDate: IBattleEntityQuery, data: IBAttleUpdate): Promise<IBattle>;
+
   listBattles?(data: IBattleListEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattle>>;
 
   count?(data: IBattleEntityQuery): Promise<ICountResult>;
@@ -19,6 +23,8 @@ export interface IBattleEntityQuery extends Partial<IBattleBase> {
   id?: string;
   ids?: string[];
 }
+
+export interface IBAttleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party' | 'winner' | 'players'>> {}
 
 export interface IBattleListEntityQuery {
   amount?: number;
