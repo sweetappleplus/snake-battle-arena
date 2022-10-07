@@ -37,7 +37,7 @@ export class BattleGameSiteController {
 
   @Post('score/:id')
   @Method({ response: { status: 201, type: BattleGameDto } })
-  async start(@Req() req: Request, @Body() dto: IdFieldDto): Promise<BattleGameDto> {
+  async score(@Req() req: Request, @Body() dto: IdFieldDto): Promise<BattleGameDto> {
     const result = await this.service.score({ ...dto, account: req.account.id });
     return plainModelToClass(BattleGameDto, result);
   }

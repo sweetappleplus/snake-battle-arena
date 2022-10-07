@@ -121,7 +121,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       .toPromise();
 
     if (updatedBattle.players === 2) {
-      const result = await super.find(
+      const result: any = await super.find(
         { battle: updatedBattle.id },
         {
           limit: 10,
@@ -152,5 +152,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         }
       }
     }
+
+    return battleGame;
   }
 }

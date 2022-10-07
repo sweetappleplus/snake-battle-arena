@@ -1,10 +1,10 @@
-import { IPaginateResult } from '../../../lib/interfaces/paginate.interface';
+import { IPaginateOptions, IPaginateResult } from '../../../lib/interfaces/paginate.interface';
 import { IBattleGame, IBattleGameBase } from '../../../lib/interfaces/models/battleGame.interface';
 import { IAccountField } from '../../../lib/interfaces/account-field.interface';
 import { IIdField } from '../../../lib/interfaces/id-field.interface';
 
 export interface IBattleGameService {
-  find?(data: IBattleGameEntityQuery): Promise<IPaginateResult<IBattleGame>>;
+  find?(data: IBattleGameEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattleGame>>;
 
   findByBattle(data: IBattleGameByBattleQuery);
 
