@@ -12,7 +12,6 @@ import { BATTLE_CLIENT } from '../battle.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { IPaginateOptions } from '../../../lib/interfaces/paginate.interface';
 import * as _ from 'lodash';
 import { BattleGamePattern } from '../../../lib/enums/models/battleGame.enums';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
@@ -27,19 +26,13 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     super();
   }
 
-  async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions) {
-    const isAvailableList = data.account.tickets >= 5;
-
-    if (!isAvailableList) {
-      throw new BadRequestException('List battles is access denied');
-    }
-
+  async listBattles(data: IBattleListEntityQuery) {
     const query = {
       ..._.omit(data, 'account'),
       open: true,
     };
 
-    return super.find(query, options);
+    return super.find(query, {});
   }
 
   async createAutoBattle(data: IAutoBattleCreate): Promise<IBattle> {

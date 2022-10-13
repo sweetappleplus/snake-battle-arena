@@ -19,7 +19,7 @@ export class BattleSiteController {
   @Get('list')
   @AccountMethod({ response: { status: 201, type: BattleDto } })
   async list(@Req() req: Request, @Body() dto: BattleListDto): Promise<BattleDto> {
-    const result = await this.service.listBattles({ ...dto, account: req.account as Account });
+    const result = await this.service.listBattles({ ...dto });
     return plainModelToClass(BattleDto, result);
   }
 

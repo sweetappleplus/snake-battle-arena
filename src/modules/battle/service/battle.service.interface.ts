@@ -29,7 +29,7 @@ export interface IBAttleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party
 export interface IBattleListEntityQuery {
   amount?: number;
   currency?: Currency;
-  account: IAccount;
+  // account: IAccount;
 }
 
 export interface IAutoBattleCreate extends Pick<IBattleBase, 'amount' | 'currency'> {
