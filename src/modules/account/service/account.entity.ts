@@ -3,6 +3,7 @@ import { IAccount } from 'lib/interfaces/models/account.interface';
 import { BaseEntity } from 'lib/services/base/base.entity';
 import _ from 'lodash';
 import { Lang } from '../../../lib/enums/common.enums';
+import { TokenEntityType } from '../../../lib/enums/models/token.enums';
 
 @Entity()
 export class Account extends BaseEntity implements IAccount {
@@ -66,4 +67,7 @@ export class Account extends BaseEntity implements IAccount {
 
   @Column({ default: Lang.EN, nullable: false, enum: _.values(Lang), enumName: 'Lang' })
   lang: Lang;
+
+  @Column({ default: TokenEntityType.ACCOUNT, nullable: false, enum: _.values(TokenEntityType), enumName: 'Role' })
+  role: TokenEntityType;
 }

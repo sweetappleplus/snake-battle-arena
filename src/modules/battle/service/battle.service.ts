@@ -27,14 +27,14 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   }
 
   async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions) {
-    const isAvailableList = _.round(data.account.tickets / 5 - data.account.listGame);
+    const isAvailableList = data.account.tickets === 5;
 
     if (!isAvailableList) {
       throw new BadRequestException('List battles is access denied');
     }
 
     const query = {
-      ...data,
+      ..._.omit(data, 'account'),
       open: true,
     };
 
@@ -101,7 +101,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     }
     // create transactions
 
-    const isAvailableList = _.round(data.account.tickets / 5 - data.account.listGame);
+    const isAvailableList = data.account.tickets === 5;
 
     if (!isAvailableList) {
       throw new BadRequestException('List battles is access denied');
@@ -127,7 +127,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     await this.client
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: data.account.id },
-        update: { inGame: true },
+        update: { inGame: true, tickets: 0 },
       })
       .toPromise();
 

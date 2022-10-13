@@ -19,6 +19,7 @@ import {
 import { IBattle } from '../../../lib/interfaces/models/battle.interface';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
 import { BattlePattern } from '../../../lib/enums/models/battle.enums';
+import { IAccount } from '../../../lib/interfaces/models/account.interface';
 
 @Injectable()
 export class BattleGameService extends BaseService<IBattleGame, BattleGame> implements IBattleGameService {
@@ -130,23 +131,29 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       );
 
       if (result.total === 2) {
-        let winner;
-        // let looser;
+        let winner: IAccount;
 
         if (result.docs[0].score > result.docs[1].score) {
-          winner = result.docs[0].account.id;
-          // looser = result.docs[1].account.id;
-        } else {
-          winner = result.docs[1].account.id;
-          // looser = result.docs[0].account.id;
+          winner = await this.client
+            .send(AccountPattern.UPDATE_ONE, {
+              query: { id: result.docs[0].account.id },
+              update: { [battle.currency]: { $inc: battle.amount } },
+            })
+            .toPromise();
+        } else if (result.docs[0].score < result.docs[1].score) {
+          winner = await this.client
+            .send(AccountPattern.UPDATE_ONE, {
+              query: { id: result.docs[1].account.id },
+              update: { [battle.currency]: { $inc: battle.amount } },
+            })
+            .toPromise();
         }
 
         if (winner) {
-          // const updatedBattle: IBattle =
           await this.client
             .send(BattlePattern.UPDATE_ONE, {
               query: { id: battleGame.id },
-              update: { winner },
+              update: { winner: winner.id },
             })
             .toPromise();
         }
