@@ -16,6 +16,7 @@ import { IPaginateOptions } from '../../../lib/interfaces/paginate.interface';
 import * as _ from 'lodash';
 import { BattleGamePattern } from '../../../lib/enums/models/battleGame.enums';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
+import { IAccount } from '../../../lib/interfaces/models/account.interface';
 
 @Injectable()
 export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
@@ -27,7 +28,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   }
 
   async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions) {
-    const isAvailableList = data.account.tickets === 5;
+    const isAvailableList = data.account.tickets >= 5;
 
     if (!isAvailableList) {
       throw new BadRequestException('List battles is access denied');
@@ -85,10 +86,16 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       })
       .toPromise();
 
+    const account: IAccount = await this.client
+      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { id: data.account.id } })
+      .toPromise();
+
+    const tickets = account.tickets >= 5 ? 5 : account.tickets + 1;
+
     await this.client
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: data.account.id },
-        update: { inGame: true },
+        update: { inGame: true, tickets },
       })
       .toPromise();
 
@@ -101,7 +108,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     }
     // create transactions
 
-    const isAvailableList = data.account.tickets === 5;
+    const isAvailableList = data.account.tickets >= 5;
 
     if (!isAvailableList) {
       throw new BadRequestException('List battles is access denied');
