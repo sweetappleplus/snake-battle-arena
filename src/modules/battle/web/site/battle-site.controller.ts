@@ -26,7 +26,7 @@ export class BattleSiteController {
   @Post('auto')
   @AccountMethod({ response: { status: 201, type: BattleDto } })
   async autoBattle(@Req() req: Request, @Body() dto: BattleAutoCreateDto): Promise<BattleDto> {
-    const result = await this.service.createAutoBattle({ ...dto, account: req.account as Account });
+    const result = await this.service.createAutoBattle({ ...dto }, req.account as Account);
     return plainModelToClass(BattleDto, result);
   }
 

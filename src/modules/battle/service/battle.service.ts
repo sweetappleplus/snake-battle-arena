@@ -37,8 +37,8 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     return super.find(query, {});
   }
 
-  async createAutoBattle(data: IAutoBattleCreate): Promise<IBattle> {
-    if (data.account.inGame) {
+  async createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle> {
+    if (account.inGame) {
       throw new BadRequestException('the user already has an active game');
     }
     // create transactions
@@ -58,13 +58,13 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
     let conditionGame = _.find(
       battleGames.docs,
-      (game) => data.account.rating > game.rating - 200 && data.account.rating < game.rating + 200,
+      (game) => account.rating > game.rating - 200 && account.rating < game.rating + 200,
     );
 
     if (!conditionGame) {
       conditionGame = _.find(
         battleGames.docs,
-        (game) => data.account.rating > game.rating - 300 && data.account.rating < game.rating + 300,
+        (game) => account.rating > game.rating - 300 && account.rating < game.rating + 300,
       );
     }
 
@@ -74,7 +74,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       battle = await super.updateOne({ id: conditionGame.battle, open: true }, { open: false, players: 2 });
     } else {
       const createData = {
-        creator: data.account.id,
+        creator: account.id,
         amount: data.amount,
         currency: data.currency,
         open: false,
@@ -88,7 +88,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     await this.client
       .send(BattleGamePattern.CREATE, {
         battle: battle.id,
-        account: data.account.id,
+        account: account.id,
         score: 0,
         winner: false,
         finish: false,
@@ -96,19 +96,19 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         leave: false,
         received_score: 0,
         duration: 0,
-        rating: data.account.rating,
+        rating: account.rating,
       })
       .toPromise();
 
-    const account: IAccount = await this.client
-      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { id: data.account.id } })
+    const accountDb: IAccount = await this.client
+      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { id: account.id } })
       .toPromise();
 
-    const tickets = account.tickets >= 5 ? 5 : account.tickets + 1;
+    const tickets = accountDb.tickets >= 5 ? 5 : accountDb.tickets + 1;
 
     await this.client
       .send(AccountPattern.UPDATE_ONE, {
-        query: { id: data.account.id },
+        query: { id: account.id },
         update: { inGame: true, tickets },
       })
       .toPromise();
