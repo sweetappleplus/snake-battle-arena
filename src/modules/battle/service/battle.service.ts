@@ -61,12 +61,12 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       (game) => account.rating > game.rating - 200 && account.rating < game.rating + 200,
     );
 
-    if (!conditionGame) {
-      conditionGame = _.find(
-        battleGames.docs,
-        (game) => account.rating > game.rating - 300 && account.rating < game.rating + 300,
-      );
-    }
+    // if (!conditionGame) {
+    //   conditionGame = _.find(
+    //     battleGames.docs,
+    //     (game) => account.rating > game.rating - 300 && account.rating < game.rating + 300,
+    //   );
+    // }
 
     let battle;
 
