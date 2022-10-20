@@ -74,10 +74,10 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     );
   }
 
-  async finish(data: IBattleGameFinish): Promise<IBattleGame> {
+  async finish(data: IBattleGameFinish, account: IAccount): Promise<IBattleGame> {
     const battleGame: IBattleGame = await super.findOneOrException({
       id: data.id,
-      account: data.account,
+      account: account.id,
       start: true,
       finish: false,
     });
@@ -109,7 +109,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
 
     await this.client
       .send(AccountPattern.UPDATE_ONE, {
-        query: { id: data.account },
+        query: { id: account.id },
         update: { inGame: false },
       })
       .toPromise();

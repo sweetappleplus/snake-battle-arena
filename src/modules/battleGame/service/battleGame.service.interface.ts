@@ -2,6 +2,7 @@ import { IPaginateOptions, IPaginateResult } from '../../../lib/interfaces/pagin
 import { IBattleGame, IBattleGameBase } from '../../../lib/interfaces/models/battleGame.interface';
 import { IAccountField } from '../../../lib/interfaces/account-field.interface';
 import { IIdField } from '../../../lib/interfaces/id-field.interface';
+import { IAccount } from '../../../lib/interfaces/models/account.interface';
 
 export interface IBattleGameService {
   find?(data: IBattleGameEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattleGame>>;
@@ -16,7 +17,7 @@ export interface IBattleGameService {
 
   score(data: IBattleGameScore): Promise<IBattleGame>;
 
-  finish(data: IBattleGameFinish): Promise<IBattleGame>;
+  finish(data: IBattleGameFinish, account: IAccount): Promise<IBattleGame>;
 }
 
 export interface IBattleGameEntityQuery extends Partial<IBattleGameBase> {
@@ -34,7 +35,7 @@ export interface IBattleGameStart extends IIdField, IAccountField {}
 
 export interface IBattleGameScore extends IIdField, IAccountField {}
 
-export interface IBattleGameFinish extends IIdField, IAccountField {
-  score: string | number;
+export interface IBattleGameFinish extends IIdField {
+  score: string;
   duration: number;
 }

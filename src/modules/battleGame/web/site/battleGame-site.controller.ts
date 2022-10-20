@@ -7,6 +7,8 @@ import { BattleGameDto } from '../../../../lib/dto/models/battleGame.dto';
 import { BattleGameQueryByBattleDto, BattleGameQueryDto } from '../../dto/battleGame.query.dto';
 import { IdFieldDto } from '../../../../lib/dto/id-field.dto';
 import { AccountMethod } from '../../../../lib/decorators/account-method.decorator';
+import { BattleGameFinishDto } from '../../dto/battleGame.finish.dto';
+import { Account } from '../../../account/service/account.entity';
 
 @ApiBearerAuth()
 @ApiTags('battleGame')
@@ -39,6 +41,13 @@ export class BattleGameSiteController {
   @AccountMethod({ response: { status: 201, type: BattleGameDto } })
   async score(@Req() req: Request, @Body() dto: IdFieldDto): Promise<BattleGameDto> {
     const result = await this.service.score({ ...dto, account: req.account.id });
+    return plainModelToClass(BattleGameDto, result);
+  }
+
+  @Post('finish/:id')
+  @AccountMethod({ response: { status: 201, type: BattleGameDto } })
+  async finish(@Req() req: Request, @Body() dto: BattleGameFinishDto): Promise<BattleGameDto> {
+    const result = await this.service.finish({ ...dto }, req.account as Account);
     return plainModelToClass(BattleGameDto, result);
   }
 
