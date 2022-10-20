@@ -32,7 +32,7 @@ export class Account extends BaseEntity implements IAccount {
   bnb: number;
 
   @Column({ default: 0, nullable: false })
-  usdt: number;
+  busd: number;
 
   @Column({ default: 0, nullable: false })
   tickets: number;

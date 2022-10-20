@@ -4,7 +4,7 @@ export enum Lang {
 }
 
 export enum Currency {
-  USDT = 'usdt',
+  BUSD = 'busd',
   BNB = 'bnb',
   SNK = 'snk',
 }

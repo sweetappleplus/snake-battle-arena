@@ -45,7 +45,7 @@ export class AccountBaseDto
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
-  usdt: number;
+  busd: number;
 
   @IsNumber()
   @IsNotEmpty()
