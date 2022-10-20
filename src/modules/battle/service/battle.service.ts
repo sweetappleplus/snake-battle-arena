@@ -16,6 +16,8 @@ import * as _ from 'lodash';
 import { BattleGamePattern } from '../../../lib/enums/models/battleGame.enums';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
+import { IPaginateResult } from '../../../lib/interfaces/paginate.interface';
+import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
 
 @Injectable()
 export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
@@ -47,10 +49,29 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       open: true,
     };
 
-    const existsBattle = await super.findOne(query);
+    const battles: IPaginateResult<IBattle> = await super.find(query, { limit: 100 });
+    const battleGames: IPaginateResult<IBattleGame> = await this.client
+      .send(BattleGamePattern.FIND_WITH_PAGINATE, {
+        battle: { $in: _.map(battles.docs, (battle) => battle.id) },
+      })
+      .toPromise();
+
+    let conditionGame = _.find(
+      battleGames.docs,
+      (game) => data.account.rating > game.rating - 200 && data.account.rating < game.rating + 200,
+    );
+
+    if (!conditionGame) {
+      conditionGame = _.find(
+        battleGames.docs,
+        (game) => data.account.rating > game.rating - 300 && data.account.rating < game.rating + 300,
+      );
+    }
+
     let battle;
-    if (existsBattle) {
-      battle = await super.updateOne({ id: existsBattle.id, open: true }, { open: false, players: 2 });
+
+    if (conditionGame) {
+      battle = await super.updateOne({ id: conditionGame.battle, open: true }, { open: false, players: 2 });
     } else {
       const createData = {
         creator: data.account.id,

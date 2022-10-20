@@ -1,8 +1,10 @@
 import { IBattleGameEntityQuery } from '../service/battleGame.service.interface';
 import { IdFieldQueryDto } from '../../../lib/dto/id-field.query.dto';
-import { ApiProperty, PickType } from '@nestjs/swagger';
+import { ApiProperty, IntersectionType, PickType } from '@nestjs/swagger';
 import { IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator';
 import { Type } from 'class-transformer';
+import { PaginateDto } from '../../../lib/dto/paginate.dto';
+import { IPaginateOptions } from '../../../lib/interfaces/paginate.interface';
 
 export class BattleGameQueryDto extends IdFieldQueryDto implements IBattleGameEntityQuery {
   @ApiProperty({ required: false })
@@ -36,3 +38,7 @@ export class BattleGameQueryDto extends IdFieldQueryDto implements IBattleGameEn
 }
 
 export class BattleGameQueryByBattleDto extends PickType(BattleGameQueryDto, ['battle'] as const) {}
+
+export class BattleGamePaginateDto
+  extends IntersectionType(BattleGameQueryDto, PaginateDto)
+  implements IBattleGameEntityQuery, IPaginateOptions {}
