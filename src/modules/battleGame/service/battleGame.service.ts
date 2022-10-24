@@ -1,10 +1,11 @@
+import * as _ from 'lodash';
 import { Inject, Injectable } from '@nestjs/common';
 import { BaseService } from '../../../lib/services/base/base.service';
 import { BattleGame } from './battleGame.entity';
 import { BATTLE_GAME_CLIENT } from '../battleGame.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { JoinOptions, Repository } from 'typeorm';
 import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
 import {
   IBattleGameByBattleQuery,
@@ -20,6 +21,7 @@ import { IBattle } from '../../../lib/interfaces/models/battle.interface';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
 import { BattlePattern } from '../../../lib/enums/models/battle.enums';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
+import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 
 @Injectable()
 export class BattleGameService extends BaseService<IBattleGame, BattleGame> implements IBattleGameService {
@@ -161,5 +163,22 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     }
 
     return battleGame;
+  }
+
+  protected makeJoin(options?: IBaseServiceOptions) {
+    if (!options?.include) {
+      return;
+    }
+
+    const join: JoinOptions = { alias: 'battleGame' };
+    if (_.some(options.include, (value) => value === 'account')) {
+      join.leftJoinAndSelect = { ...(join.leftJoinAndSelect || {}), account: 'battleGame.account' };
+    }
+
+    if (_.some(options.include, (value) => value === 'battle')) {
+      join.leftJoinAndSelect = { ...(join.leftJoinAndSelect || {}), battle: 'battleGame.battle' };
+    }
+
+    return join;
   }
 }

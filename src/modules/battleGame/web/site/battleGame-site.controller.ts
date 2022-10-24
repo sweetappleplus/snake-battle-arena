@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { plainModelToClass } from 'lib/utils/helpers/entity.helper';
@@ -32,22 +32,26 @@ export class BattleGameSiteController {
 
   @Post('start/:id')
   @AccountMethod({ response: { status: 201, type: BattleGameDto } })
-  async start(@Req() req: Request, @Body() dto: IdFieldDto): Promise<BattleGameDto> {
-    const result = await this.service.start({ ...dto, account: req.account.id });
+  async start(@Req() req: Request, @Param() param: IdFieldDto): Promise<BattleGameDto> {
+    const result = await this.service.start({ ...param, account: req.account.id });
     return plainModelToClass(BattleGameDto, result);
   }
 
   @Post('score/:id')
   @AccountMethod({ response: { status: 201, type: BattleGameDto } })
-  async score(@Req() req: Request, @Body() dto: IdFieldDto): Promise<BattleGameDto> {
-    const result = await this.service.score({ ...dto, account: req.account.id });
+  async score(@Req() req: Request, @Param() param: IdFieldDto): Promise<BattleGameDto> {
+    const result = await this.service.score({ ...param, account: req.account.id });
     return plainModelToClass(BattleGameDto, result);
   }
 
   @Post('finish/:id')
   @AccountMethod({ response: { status: 201, type: BattleGameDto } })
-  async finish(@Req() req: Request, @Body() dto: BattleGameFinishDto): Promise<BattleGameDto> {
-    const result = await this.service.finish({ ...dto }, req.account as Account);
+  async finish(
+    @Req() req: Request,
+    @Body() dto: BattleGameFinishDto,
+    @Param() param: IdFieldDto,
+  ): Promise<BattleGameDto> {
+    const result = await this.service.finish({ ...dto, ...param }, req.account as Account);
     return plainModelToClass(BattleGameDto, result);
   }
 

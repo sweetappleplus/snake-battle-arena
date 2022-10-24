@@ -49,29 +49,35 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       open: true,
     };
 
+    let conditionGame: any;
+    const battleGames: IBattleGame[] = [];
     const battles: IPaginateResult<IBattle> = await super.find(query, { limit: 100 });
-    const battleGames: IPaginateResult<IBattleGame> = await this.client
-      .send(BattleGamePattern.FIND_WITH_PAGINATE, {
-        battle: { $in: _.map(battles.docs, (battle) => battle.id) },
-      })
-      .toPromise();
 
-    let conditionGame = _.find(
-      battleGames.docs,
-      (game) => account.rating > game.rating - 200 && account.rating < game.rating + 200,
-    );
+    if (battles.total) {
+      for (const battle of battles.docs) {
+        const battleGame: IBattleGame = await this.client
+          .send(BattleGamePattern.FIND_ONE, {
+            query: {
+              battle: battle.id,
+            },
+            options: {
+              include: ['account', 'battle'],
+            },
+          })
+          .toPromise();
 
-    // if (!conditionGame) {
-    //   conditionGame = _.find(
-    //     battleGames.docs,
-    //     (game) => account.rating > game.rating - 300 && account.rating < game.rating + 300,
-    //   );
-    // }
+        battleGames.push(battleGame);
+      }
+
+      conditionGame = _.find(
+        battleGames,
+        (game) => account.rating > game.rating - 200 && account.rating < game.rating + 200,
+      );
+    }
 
     let battle;
-
     if (conditionGame) {
-      battle = await super.updateOne({ id: conditionGame.battle, open: true }, { open: false, players: 2 });
+      battle = await super.updateOne({ id: conditionGame.battle.id, open: true }, { open: false, players: 2 });
     } else {
       const createData = {
         creator: account.id,

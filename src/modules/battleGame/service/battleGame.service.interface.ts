@@ -3,9 +3,12 @@ import { IBattleGame, IBattleGameBase } from '../../../lib/interfaces/models/bat
 import { IAccountField } from '../../../lib/interfaces/account-field.interface';
 import { IIdField } from '../../../lib/interfaces/id-field.interface';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
+import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 
 export interface IBattleGameService {
   find?(data: IBattleGameEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattleGame>>;
+
+  findOne?(findData: IBattleGameEntityQuery, options?: IBaseServiceOptions): Promise<IBattleGame>;
 
   findByBattle(data: IBattleGameByBattleQuery);
 

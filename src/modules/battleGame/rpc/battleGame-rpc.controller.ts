@@ -5,10 +5,9 @@ import { BattleGamePattern } from '../../../lib/enums/models/battleGame.enums';
 import { BattleGameCreateDto } from '../dto/battleGame.create.dto';
 import { BattleGameDto } from '../../../lib/dto/models/battleGame.dto';
 import { plainToClass } from 'class-transformer';
-import { IPaginateResult } from '../../../lib/interfaces/paginate.interface';
 import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
-import { BattleGamePaginateDto, BattleGameQueryDto } from '../dto/battleGame.query.dto';
-import { queryPaginateParser } from '../../../lib/utils/helpers/entity.helper';
+import { BattleGameRPCQueryDto } from '../dto/battleGame.query.dto';
+import { plainModelToClass } from '../../../lib/utils/helpers/entity.helper';
 
 @Controller()
 export class BattleGameRpcController {
@@ -20,9 +19,11 @@ export class BattleGameRpcController {
     return plainToClass(BattleGameDto, battleGame);
   }
 
-  @CatcherMessagePattern(BattleGamePattern.FIND_WITH_PAGINATE)
-  findWithPaginate(dto: BattleGamePaginateDto): Promise<IPaginateResult<IBattleGame>> {
-    const { model, paginate } = queryPaginateParser(dto, BattleGameQueryDto);
-    return this.service.find(model, paginate);
+  @CatcherMessagePattern(BattleGamePattern.FIND_ONE)
+  async findOne({ query, options }: BattleGameRPCQueryDto): Promise<IBattleGame | undefined> {
+    const game = await this.service.findOne(query, options);
+    return plainModelToClass(BattleGameDto, game);
+    // console.log('game', game);
+    // return game;
   }
 }
