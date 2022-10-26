@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { plainModelToClass } from 'lib/utils/helpers/entity.helper';
@@ -18,7 +18,7 @@ export class BattleSiteController {
 
   @Get('list')
   @AccountMethod({ response: { status: 201, type: BattleDto } })
-  async list(@Req() req: Request, @Body() dto: BattleListDto): Promise<BattleDto> {
+  async list(@Req() req: Request, @Query() dto: BattleListDto): Promise<BattleDto> {
     const result = await this.service.listBattles({ ...dto });
     return plainModelToClass(BattleDto, result);
   }

@@ -77,7 +77,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
     let battle;
     if (conditionGame) {
-      battle = await super.updateOne({ id: conditionGame.battle.id, open: true }, { open: false, players: 2 });
+      battle = await super.updateOne({ id: conditionGame.battle.id, open: true }, { open: false });
     } else {
       const createData = {
         creator: account.id,
@@ -115,7 +115,12 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     await this.client
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: account.id },
-        update: { inGame: true, tickets },
+        update: {
+          games: accountDb.games + 1,
+          firstGame: accountDb.firstGame + 1,
+          inGame: true,
+          tickets,
+        },
       })
       .toPromise();
 
@@ -134,7 +139,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       throw new BadRequestException('List battles is access denied');
     }
 
-    const battle = await super.updateOne({ id: data.id, open: true }, { open: false, players: 2 });
+    const battle = await super.updateOne({ id: data.id, open: true }, { open: false });
 
     await this.client
       .send(BattleGamePattern.CREATE, {
@@ -151,10 +156,23 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       })
       .toPromise();
 
+    const accountDb: IAccount = await this.client
+      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { id: data.account.id } })
+      .toPromise();
+
     await this.client
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: data.account.id },
-        update: { inGame: true, tickets: 0 },
+        update: {
+          $inc: {
+            games: 1,
+            listGame: 1,
+          },
+          games: accountDb.games + 1,
+          listGame: accountDb.listGame + 1,
+          inGame: true,
+          tickets: 0,
+        },
       })
       .toPromise();
 
