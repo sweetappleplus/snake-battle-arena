@@ -222,7 +222,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
             })
             .toPromise();
 
-          const amount = BigInt(battle.amount) * BigInt(2);
+          const amount = BigInt(battle.amount) * BigInt(battle.party);
           const accountBalance = BigInt(winner[battle.currency]);
           const reward = accountBalance + (amount / BigInt(100)) * BigInt(90);
 

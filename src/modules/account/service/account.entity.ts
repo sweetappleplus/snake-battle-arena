@@ -1,28 +1,9 @@
-import { Column, Entity, Index, ValueTransformer } from 'typeorm';
+import { Column, Entity, Index } from 'typeorm';
 import { IAccount } from 'lib/interfaces/models/account.interface';
 import { BaseEntity } from 'lib/services/base/base.entity';
 import _ from 'lodash';
 import { Lang } from '../../../lib/enums/common.enums';
 import { TokenEntityType } from '../../../lib/enums/models/token.enums';
-
-export const bigint: ValueTransformer = {
-  to: (entityValue: number) => entityValue,
-  from: (databaseValue: string): number => parseInt(databaseValue, 10),
-};
-
-export class ColumnNumberTransformer {
-  public to(data: number): number {
-    return data;
-  }
-
-  public from(data: string): number {
-    // output value, you can use Number, parseFloat variations
-    // also you can add nullable condition:
-    // if (!Boolean(data)) return 0;
-
-    return parseInt(data);
-  }
-}
 
 @Entity()
 export class Account extends BaseEntity implements IAccount {
