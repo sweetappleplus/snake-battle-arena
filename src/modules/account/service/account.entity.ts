@@ -1,9 +1,28 @@
-import { Column, Entity, Index } from 'typeorm';
+import { Column, Entity, Index, ValueTransformer } from 'typeorm';
 import { IAccount } from 'lib/interfaces/models/account.interface';
 import { BaseEntity } from 'lib/services/base/base.entity';
 import _ from 'lodash';
 import { Lang } from '../../../lib/enums/common.enums';
 import { TokenEntityType } from '../../../lib/enums/models/token.enums';
+
+export const bigint: ValueTransformer = {
+  to: (entityValue: number) => entityValue,
+  from: (databaseValue: string): number => parseInt(databaseValue, 10),
+};
+
+export class ColumnNumberTransformer {
+  public to(data: number): number {
+    return data;
+  }
+
+  public from(data: string): number {
+    // output value, you can use Number, parseFloat variations
+    // also you can add nullable condition:
+    // if (!Boolean(data)) return 0;
+
+    return parseInt(data);
+  }
+}
 
 @Entity()
 export class Account extends BaseEntity implements IAccount {
@@ -25,14 +44,42 @@ export class Account extends BaseEntity implements IAccount {
   @Column({ default: 2000, nullable: false })
   rating: number;
 
-  @Column({ default: 0, nullable: false })
-  snk: number;
+  @Column({
+    transformer: {
+      to: (value) => (typeof value === 'bigint' ? value.toString() : value),
+      from: (value) => value,
+    },
+    type: 'varchar',
+    default: 0,
+    nullable: false,
+  })
+  snk: bigint;
 
-  @Column({ default: 0, nullable: false })
-  bnb: number;
+  @Column({
+    transformer: {
+      to: (value) => (typeof value === 'bigint' ? value.toString() : value),
+      from: (value) => value,
+    },
+    type: 'varchar',
+    default: 0,
+    nullable: false,
+  })
+  bnb: bigint;
 
-  @Column({ default: 0, nullable: false })
-  busd: number;
+  @Column({
+    transformer: {
+      to: (value: any) => {
+        return typeof value === 'bigint' ? value.toString() : value;
+      },
+      from: (value) => {
+        return value;
+      },
+    },
+    type: 'varchar',
+    default: 0,
+    nullable: false,
+  })
+  busd: bigint;
 
   @Column({ default: 0, nullable: false })
   tickets: number;

@@ -22,6 +22,8 @@ import { AccountPattern } from '../../../lib/enums/models/account.enums';
 import { BattlePattern } from '../../../lib/enums/models/battle.enums';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
 import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
+import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
+import { TransactionType } from '../../../lib/enums/transaction.enums';
 
 @Injectable()
 export class BattleGameService extends BaseService<IBattleGame, BattleGame> implements IBattleGameService {
@@ -160,7 +162,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
               update: {
                 wins: accountDb.wins + 1,
                 rating: accountDb.rating + 25,
-                [battle.currency]: accountDb[battle.currency] + battle.amount,
+                // [battle.currency]: accountDb[battle.currency] + battle.amount,
               },
             })
             .toPromise();
@@ -184,7 +186,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
               update: {
                 wins: accountDb.wins + 1,
                 rating: accountDb.rating + 25,
-                [battle.currency]: accountDb[battle.currency] + battle.amount,
+                // [battle.currency]: accountDb[battle.currency] + battle.amount,
               },
             })
             .toPromise();
@@ -220,7 +222,28 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
             })
             .toPromise();
 
-          // todo транзакция на выигрыш
+          const amount = BigInt(battle.amount) * BigInt(2);
+          const accountBalance = BigInt(winner[battle.currency]);
+          const reward = accountBalance + (amount / BigInt(100)) * BigInt(90);
+
+          await this.client
+            .send(AccountPattern.UPDATE_ONE, {
+              query: { id: account.id },
+              update: {
+                [battle.currency]: reward.toString(),
+              },
+            })
+            .toPromise();
+
+          await this.client
+            .send(TransactionPattern.CREATE, {
+              account: account.id,
+              amount: reward.toString(),
+              currency: battle.currency,
+              commission: 10,
+              type: TransactionType.REWARD,
+            })
+            .toPromise();
         }
       }
     }

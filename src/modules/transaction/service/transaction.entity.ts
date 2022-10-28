@@ -14,8 +14,20 @@ export class Transaction extends BaseEntity implements ITransaction {
   @ManyToOne('Account')
   account: string | IAccount;
 
-  @Column({ nullable: false })
-  amount: number;
+  @Column({
+    transformer: {
+      to: (value: any) => {
+        return typeof value === 'bigint' ? value.toString() : value;
+      },
+      from: (value) => {
+        return value;
+      },
+    },
+    type: 'varchar',
+    default: 0,
+    nullable: false,
+  })
+  amount: bigint;
 
   @Column({ nullable: true })
   commission?: number;

@@ -1,20 +1,28 @@
-import { IsEnum, IsNotEmpty, IsNumber, IsString } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { ApiProperty, IntersectionType } from '@nestjs/swagger';
 import { BaseDto } from '../base.dto';
 import { ITransaction, ITransactionBase } from '../../interfaces/models/transaction.interface';
 import { Currency } from '../../enums/common.enums';
 import { TransactionType } from '../../enums/transaction.enums';
-import { AccountFieldDto } from '../account-field.dto';
+import { AccountDto } from './account.dto';
+import { Type } from 'class-transformer';
 
-export class TransactionBaseDto extends AccountFieldDto implements ITransactionBase {
+export class TransactionBaseDto implements ITransactionBase {
+  @ApiProperty({ required: false, type: () => AccountDto })
+  @IsNotEmpty()
+  @Type(() => AccountDto)
+  @ValidateNested()
+  account: string | AccountDto;
+
   @IsString()
+  @IsOptional()
   @ApiProperty({ required: false })
   operation?: string;
 
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
-  amount: number;
+  amount: bigint;
 
   @IsNumber()
   @ApiProperty({ required: false })

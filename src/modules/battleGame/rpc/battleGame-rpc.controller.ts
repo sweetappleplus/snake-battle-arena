@@ -23,7 +23,5 @@ export class BattleGameRpcController {
   async findOne({ query, options }: BattleGameRPCQueryDto): Promise<IBattleGame | undefined> {
     const game = await this.service.findOne(query, options);
     return plainModelToClass(BattleGameDto, game);
-    // console.log('game', game);
-    // return game;
   }
 }

@@ -32,7 +32,9 @@ export interface IBattleListEntityQuery {
   // account: IAccount;
 }
 
-export interface IAutoBattleCreate extends Pick<IBattleBase, 'amount' | 'currency'> {}
+export interface IAutoBattleCreate extends Pick<IBattleBase, 'currency'> {
+  amount: number;
+}
 
 export interface IBattleCreateFromList {
   id: string;

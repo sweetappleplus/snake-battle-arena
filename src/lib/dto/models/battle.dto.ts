@@ -16,7 +16,7 @@ export class BattleBaseDto implements IBattleBase {
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
-  amount: number;
+  amount: bigint;
 
   @ApiProperty({ enum: Currency, enumName: 'Currency' })
   @IsNotEmpty()

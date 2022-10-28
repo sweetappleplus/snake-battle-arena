@@ -31,7 +31,7 @@ export class AccountSiteController {
   @Get()
   @AccountMethod({ response: { status: 200, type: AccountDto } })
   getAccount(@Req() req: Request): IAccount {
-    return req.account;
+    return plainModelToClass(AccountDto, req.account);
   }
 
   @Patch()

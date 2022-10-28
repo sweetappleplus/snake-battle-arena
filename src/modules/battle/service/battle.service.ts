@@ -18,6 +18,9 @@ import { AccountPattern } from '../../../lib/enums/models/account.enums';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
 import { IPaginateResult } from '../../../lib/interfaces/paginate.interface';
 import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
+import { TransactionType } from '../../../lib/enums/transaction.enums';
+import { convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
+import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
 
 @Injectable()
 export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
@@ -38,13 +41,18 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   }
 
   async createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle> {
+    const convertedAmount = convertToDecimal(data.amount, data.currency);
+    const accountBalance = BigInt(account[data.currency]);
+
     if (account.inGame) {
       throw new BadRequestException('the user already has an active game');
     }
-    // create transactions
+    if (accountBalance < convertedAmount) {
+      throw new BadRequestException('insufficient funds');
+    }
 
     const query = {
-      amount: data.amount,
+      amount: convertedAmount,
       currency: data.currency,
       open: true,
     };
@@ -81,7 +89,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     } else {
       const createData = {
         creator: account.id,
-        amount: data.amount,
+        amount: convertedAmount,
         currency: data.currency,
         open: false,
         party: 2,
@@ -116,11 +124,22 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: account.id },
         update: {
+          [data.currency]: (accountBalance - convertedAmount).toString(),
           games: accountDb.games + 1,
           firstGame: accountDb.firstGame + 1,
           inGame: true,
           tickets,
         },
+      })
+      .toPromise();
+
+    await this.client
+      .send(TransactionPattern.CREATE, {
+        account: account.id,
+        amount: convertedAmount.toString(),
+        currency: data.currency,
+        commission: 0,
+        type: TransactionType.BET,
       })
       .toPromise();
 
