@@ -22,7 +22,7 @@ export class TransactionBaseDto implements ITransactionBase {
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
-  amount: bigint;
+  amount: number;
 
   @IsNumber()
   @ApiProperty({ required: false })

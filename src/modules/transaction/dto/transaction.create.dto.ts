@@ -15,10 +15,10 @@ export class TransactionCreateDto implements ITransactionCreate {
   @ApiProperty({ required: false })
   operation?: string;
 
-  @IsString()
+  @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
-  amount: bigint;
+  amount: number;
 
   @IsNumber()
   @ApiProperty({ required: false })

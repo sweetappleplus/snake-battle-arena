@@ -222,15 +222,17 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
             })
             .toPromise();
 
-          const amount = BigInt(battle.amount) * BigInt(battle.party);
+          const totalAmount = BigInt(battle.amount) * BigInt(battle.party);
           const accountBalance = BigInt(winner[battle.currency]);
-          const reward = accountBalance + (amount / BigInt(100)) * BigInt(90);
+          const newBalance = accountBalance + (totalAmount / BigInt(100)) * BigInt(90);
+          const commission = totalAmount - (totalAmount / BigInt(100)) * BigInt(90);
+          const amount = totalAmount - commission;
 
           await this.client
             .send(AccountPattern.UPDATE_ONE, {
               query: { id: account.id },
               update: {
-                [battle.currency]: reward.toString(),
+                [battle.currency]: Number(newBalance),
               },
             })
             .toPromise();
@@ -238,9 +240,9 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
           await this.client
             .send(TransactionPattern.CREATE, {
               account: account.id,
-              amount: reward.toString(),
+              amount: Number(amount),
               currency: battle.currency,
-              commission: 10,
+              commission: Number(commission),
               type: TransactionType.REWARD,
             })
             .toPromise();

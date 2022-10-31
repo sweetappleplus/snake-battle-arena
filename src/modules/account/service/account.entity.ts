@@ -27,40 +27,41 @@ export class Account extends BaseEntity implements IAccount {
 
   @Column({
     transformer: {
-      to: (value) => (typeof value === 'bigint' ? value.toString() : value),
-      from: (value) => value,
+      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
+      from: (value) => value * 1e17,
     },
-    type: 'varchar',
+    type: 'decimal',
+    precision: 18,
+    // scale: 18,
     default: 0,
-    nullable: false,
   })
-  snk: bigint;
+  snk: number;
 
   @Column({
     transformer: {
-      to: (value) => (typeof value === 'bigint' ? value.toString() : value),
-      from: (value) => value,
+      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
+      from: (value) => value * 1e17,
     },
-    type: 'varchar',
+    type: 'decimal',
+    precision: 18,
+    // scale: 18,
     default: 0,
-    nullable: false,
   })
-  bnb: bigint;
+  bnb: number;
 
   @Column({
     transformer: {
-      to: (value: any) => {
-        return typeof value === 'bigint' ? value.toString() : value;
+      to: (value: bigint) => {
+        return value ? Number(value) / 1e17 : 0;
       },
-      from: (value) => {
-        return value;
-      },
+      from: (value) => value * 1e17,
     },
-    type: 'varchar',
+    type: 'decimal',
+    precision: 18,
+    // scale: 17,
     default: 0,
-    nullable: false,
   })
-  busd: bigint;
+  busd: number;
 
   @Column({ default: 0, nullable: false })
   tickets: number;

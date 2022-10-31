@@ -4,7 +4,7 @@ import { Currency } from '../../enums/common.enums';
 
 export interface IBattleBase {
   creator: string | IAccount;
-  amount: bigint;
+  amount: number;
   currency: Currency;
   open: boolean;
   party: number;

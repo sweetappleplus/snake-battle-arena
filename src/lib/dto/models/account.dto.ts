@@ -35,17 +35,17 @@ export class AccountBaseDto
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
-  snk: bigint;
+  snk: number;
 
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
-  bnb: bigint;
+  bnb: number;
 
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
-  busd: bigint;
+  busd: number;
 
   @IsNumber()
   @IsNotEmpty()

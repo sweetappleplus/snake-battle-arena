@@ -42,7 +42,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
   async createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle> {
     const convertedAmount = convertToDecimal(data.amount, data.currency);
-    const accountBalance = BigInt(account[data.currency]);
+    const accountBalance: bigint = BigInt(account[data.currency]);
 
     if (account.inGame) {
       throw new BadRequestException('the user already has an active game');
@@ -52,7 +52,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     }
 
     const query = {
-      amount: convertedAmount,
+      amount: parseInt(String(convertedAmount), 10),
       currency: data.currency,
       open: true,
     };
@@ -124,7 +124,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: account.id },
         update: {
-          [data.currency]: (accountBalance - convertedAmount).toString(),
+          [data.currency]: Number(accountBalance - convertedAmount),
           games: accountDb.games + 1,
           firstGame: accountDb.firstGame + 1,
           inGame: true,
@@ -136,7 +136,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     await this.client
       .send(TransactionPattern.CREATE, {
         account: account.id,
-        amount: convertedAmount.toString(),
+        amount: Number(convertedAmount),
         currency: data.currency,
         commission: 0,
         type: TransactionType.BET,
@@ -150,7 +150,6 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     if (data.account.inGame) {
       throw new BadRequestException('the user already has an active game');
     }
-    // create transactions
 
     const isAvailableList = data.account.tickets >= 5;
 
@@ -158,7 +157,19 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       throw new BadRequestException('List battles is access denied');
     }
 
-    const battle = await super.updateOne({ id: data.id, open: true }, { open: false });
+    const battle = await super.findOne({ id: data.id, open: true });
+
+    const battleGame = await this.client
+      .send(BattleGamePattern.FIND_ONE, {
+        query: { battle: battle.id },
+      })
+      .toPromise();
+
+    if (battleGame) {
+      throw new BadRequestException('Game by this battle already exists');
+    }
+
+    await super.updateOne({ id: data.id, open: true }, { open: false });
 
     await this.client
       .send(BattleGamePattern.CREATE, {
@@ -192,6 +203,16 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
           inGame: true,
           tickets: 0,
         },
+      })
+      .toPromise();
+
+    await this.client
+      .send(TransactionPattern.CREATE, {
+        account: data.account.id,
+        amount: battle.amount,
+        currency: battle.currency,
+        commission: 0,
+        type: TransactionType.BET,
       })
       .toPromise();
 

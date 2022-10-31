@@ -16,20 +16,26 @@ export class Transaction extends BaseEntity implements ITransaction {
 
   @Column({
     transformer: {
-      to: (value: any) => {
-        return typeof value === 'bigint' ? value.toString() : value;
-      },
-      from: (value) => {
-        return value;
-      },
+      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
+      from: (value) => value * 1e17,
     },
-    type: 'varchar',
+    type: 'decimal',
+    precision: 18,
+    // scale: 18,
     default: 0,
-    nullable: false,
   })
-  amount: bigint;
+  amount: number;
 
-  @Column({ nullable: true })
+  @Column({
+    transformer: {
+      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
+      from: (value) => value * 1e17,
+    },
+    type: 'decimal',
+    precision: 18,
+    // scale: 18,
+    default: 0,
+  })
   commission?: number;
 
   @Column({ nullable: false, enum: _.values(Currency), enumName: 'Currency' })
