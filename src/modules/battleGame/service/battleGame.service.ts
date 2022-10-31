@@ -155,14 +155,12 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         if (result.docs[0].score > result.docs[1].score) {
           winBattleGameId = result.docs[0].id;
 
-          // todo amount перевести в число из БЧ
           winner = await this.client
             .send(AccountPattern.UPDATE_ONE, {
               query: { id: result.docs[0].account.id },
               update: {
                 wins: accountDb.wins + 1,
                 rating: accountDb.rating + 25,
-                // [battle.currency]: accountDb[battle.currency] + battle.amount,
               },
             })
             .toPromise();
@@ -179,14 +177,12 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         } else if (result.docs[0].score < result.docs[1].score) {
           winBattleGameId = result.docs[1].id;
 
-          // todo amount перевести в число из БЧ
           winner = await this.client
             .send(AccountPattern.UPDATE_ONE, {
               query: { id: result.docs[1].account.id },
               update: {
                 wins: accountDb.wins + 1,
                 rating: accountDb.rating + 25,
-                // [battle.currency]: accountDb[battle.currency] + battle.amount,
               },
             })
             .toPromise();
@@ -246,6 +242,31 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
               type: TransactionType.REWARD,
             })
             .toPromise();
+        } else {
+          for (const game of result.docs) {
+            const currency = game.battle.currency;
+            const amount = game.battle.amount;
+            const newBalance = game.account[currency] + amount;
+
+            await this.client
+              .send(AccountPattern.UPDATE_ONE, {
+                query: { id: game.account.id },
+                update: {
+                  [currency]: Number(newBalance),
+                },
+              })
+              .toPromise();
+
+            await this.client
+              .send(TransactionPattern.CREATE, {
+                account: game.account.id,
+                amount: Number(amount),
+                currency: currency,
+                commission: 0,
+                type: TransactionType.REFUND,
+              })
+              .toPromise();
+          }
         }
       }
     }
