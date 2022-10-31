@@ -40,12 +40,27 @@ export class AccountBaseDto
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
+  esnk: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
   bnb: number;
 
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
+  ebnb: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
   busd: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  ebusd: number;
 
   @IsNumber()
   @IsNotEmpty()

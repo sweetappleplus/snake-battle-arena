@@ -8,8 +8,11 @@ export interface IAccountBase extends IWalletAddressField, IBlockedField, ILangF
   nickname: string;
   rating: number;
   snk: number;
+  esnk: number;
   bnb: number;
+  ebnb: number;
   busd: number;
+  ebusd: number;
   tickets: number;
   wins: number;
   loses: number;
