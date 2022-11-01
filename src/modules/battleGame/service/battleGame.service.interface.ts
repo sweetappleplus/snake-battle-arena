@@ -32,7 +32,7 @@ export interface IBattleGameByBattleQuery extends Pick<IBattleGameBase, 'battle'
 
 export interface IBattleGameUpdate extends Partial<Omit<IBattleGameBase, 'battle' | 'account' | 'rating'>> {}
 
-export interface IBattleGameCreate extends IBattleGameBase {}
+export interface IBattleGameCreate extends Omit<IBattleGameBase, 'start_time'> {}
 
 export interface IBattleGameStart extends IIdField, IAccountField {}
 
@@ -40,5 +40,4 @@ export interface IBattleGameScore extends IIdField, IAccountField {}
 
 export interface IBattleGameFinish extends IIdField {
   score: string;
-  duration: number;
 }

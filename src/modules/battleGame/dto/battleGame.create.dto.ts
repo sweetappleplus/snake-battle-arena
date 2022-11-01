@@ -2,7 +2,7 @@ import { IBattleGameCreate } from '../service/battleGame.service.interface';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 
-export class BattleGameCreateDto implements IBattleGameCreate {
+export class BattleGameCreateDto implements Omit<IBattleGameCreate, 'start_time'> {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()

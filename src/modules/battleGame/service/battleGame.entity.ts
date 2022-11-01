@@ -36,6 +36,9 @@ export class BattleGame extends BaseEntity implements IBattleGame {
   @Column({ nullable: false })
   duration: number;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  start_time?: Date;
+
   @Column({ nullable: false })
   rating: number;
 }
