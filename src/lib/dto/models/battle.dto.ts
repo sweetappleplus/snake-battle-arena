@@ -50,4 +50,4 @@ export class BattleBaseDto implements IBattleBase {
   password?: string;
 }
 
-export class BattleDto extends IntersectionType(BaseDto, BattleDto) implements IBattle {}
+export class BattleDto extends IntersectionType(BaseDto, BattleBaseDto) implements IBattle {}

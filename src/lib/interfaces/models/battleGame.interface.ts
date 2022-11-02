@@ -13,6 +13,7 @@ export interface IBattleGameBase {
   rejection?: number;
   received_score: number;
   duration: number;
+  start_time?: Date;
   rating: number;
 }
 

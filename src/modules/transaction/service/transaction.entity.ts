@@ -14,10 +14,28 @@ export class Transaction extends BaseEntity implements ITransaction {
   @ManyToOne('Account')
   account: string | IAccount;
 
-  @Column({ nullable: false })
+  @Column({
+    transformer: {
+      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
+      from: (value) => value * 1e17,
+    },
+    type: 'decimal',
+    precision: 18,
+    // scale: 18,
+    default: 0,
+  })
   amount: number;
 
-  @Column({ nullable: true })
+  @Column({
+    transformer: {
+      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
+      from: (value) => value * 1e17,
+    },
+    type: 'decimal',
+    precision: 18,
+    // scale: 18,
+    default: 0,
+  })
   commission?: number;
 
   @Column({ nullable: false, enum: _.values(Currency), enumName: 'Currency' })

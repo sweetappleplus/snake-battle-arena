@@ -10,7 +10,16 @@ export class Battle extends BaseEntity implements IBattle {
   @ManyToOne('Account')
   creator: string | IAccount;
 
-  @Column({ nullable: false })
+  @Column({
+    transformer: {
+      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
+      from: (value) => value * 1e17,
+    },
+    type: 'decimal',
+    precision: 18,
+    // scale: 18,
+    default: 0,
+  })
   amount: number;
 
   @Column({ nullable: false, enum: _.values(Currency), enumName: 'Currency' })

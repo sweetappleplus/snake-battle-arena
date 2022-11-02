@@ -3,4 +3,5 @@ export enum TransactionType {
   WITHDRAW = 'withdraw',
   BET = 'bet',
   REWARD = 'reward',
+  REFUND = 'refund',
 }

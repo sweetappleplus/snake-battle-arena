@@ -64,6 +64,10 @@ export class BattleGameBaseDto implements IBattleGameBase {
   @IsNotEmpty()
   @ApiProperty()
   rating: number;
+
+  @IsOptional()
+  @ApiProperty({ required: false })
+  start_time: Date;
 }
 
 export class BattleGameDto extends IntersectionType(BaseDto, BattleGameBaseDto) implements IBattleGame {}

@@ -14,7 +14,7 @@ export interface IBattleService {
 
   count?(data: IBattleEntityQuery): Promise<ICountResult>;
 
-  createAutoBattle(data: IAutoBattleCreate): Promise<IBattle>;
+  createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle>;
 
   createBattleFromList(data: IBattleCreateFromList): Promise<IBattle>;
 }
@@ -28,12 +28,12 @@ export interface IBAttleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party
 
 export interface IBattleListEntityQuery {
   amount?: number;
+  open?: boolean;
   currency?: Currency;
-  account: IAccount;
 }
 
-export interface IAutoBattleCreate extends Pick<IBattleBase, 'amount' | 'currency'> {
-  account: IAccount;
+export interface IAutoBattleCreate extends Pick<IBattleBase, 'currency'> {
+  amount: number;
 }
 
 export interface IBattleCreateFromList {

@@ -9,5 +9,5 @@ export class AccountFieldDto implements IAccountField {
   @IsNotEmpty()
   @Type(() => AccountDto)
   @ValidateNested()
-  account: AccountDto;
+  account: string | AccountDto;
 }

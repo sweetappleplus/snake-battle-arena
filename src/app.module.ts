@@ -15,6 +15,8 @@ import { MigrationModule } from 'lib/modules/migration/migration.module';
 import { migrations } from './migrations';
 import { ShutdownServiceModule } from './lib/modules/shutdown/shutdown.service.module';
 import { TransactionModule } from './modules/transaction/transaction.module';
+import { BattleModule } from './modules/battle/battle.module';
+import { BattleGameModule } from './modules/battleGame/battleGame.module';
 
 @Module({
   imports: [
@@ -28,6 +30,8 @@ import { TransactionModule } from './modules/transaction/transaction.module';
     ScheduleModule.forRoot(),
     ShutdownServiceModule,
     AccountModule,
+    BattleModule,
+    BattleGameModule,
     NonceModule,
     TokenModule,
     TransactionModule,
