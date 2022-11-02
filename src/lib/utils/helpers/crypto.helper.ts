@@ -37,16 +37,16 @@ export const convertToDecimal = (amount: number, currency: Currency): bigint => 
   let result;
   switch (currency) {
     case Currency.BNB:
-      result = amount * 1e17;
+      result = amount * 1e18;
       break;
     case Currency.BUSD:
-      result = amount * 1e17;
+      result = amount * 1e18;
       break;
     case Currency.SNK:
-      result = amount * 1e17;
+      result = amount * 1e18;
       break;
     default:
-      result = amount * 1e17;
+      result = amount * 1e18;
       break;
   }
 
@@ -57,16 +57,16 @@ export const convertFromDecimals = (amount: number, currency: Currency): number 
   let result;
   switch (currency) {
     case Currency.BNB:
-      result = amount / 1e17;
+      result = amount / 1e18;
       break;
     case Currency.BUSD:
-      result = amount / 1e17;
+      result = amount / 1e18;
       break;
     case Currency.SNK:
-      result = amount / 1e17;
+      result = amount / 1e18;
       break;
     default:
-      result = amount / 1e17;
+      result = amount / 1e18;
       break;
   }
 

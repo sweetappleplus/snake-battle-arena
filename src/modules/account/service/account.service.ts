@@ -22,6 +22,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { BaseService } from 'lib/services/base/base.service';
+import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
+import { AccountPattern } from '../../../lib/enums/models/account.enums';
+import { getTokenFromContract } from '../../../lib/utils/helpers/smart.helper';
 
 @Injectable()
 export class AccountService extends BaseService<IAccount, Account> implements IAccountService {
@@ -117,6 +120,22 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
 
   async updateOne(findData: IAccountEntityQuery, data: IAccountUpdate): Promise<IAccount> {
     return super.updateOne(findData, data);
+  }
+
+  async depositBalance(data: ISmartEvent) {
+    const account = await this.client
+      .send(AccountPattern.FIND_ONE, { query: { walletAddress: data.returnValues.sender } })
+      .toPromise();
+
+    const currency = getTokenFromContract(data.returnValues.currency);
+    return super.updateOne(
+      {
+        walletAddress: data.returnValues.sender,
+      },
+      {
+        [currency]: BigInt(account[currency]) + BigInt(data.returnValues.amount),
+      },
+    );
   }
 
   protected async makeQuery(findData: IAccountEntityQuery) {
