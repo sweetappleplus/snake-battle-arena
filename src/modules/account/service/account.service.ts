@@ -23,7 +23,6 @@ import { In, Repository } from 'typeorm';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { BaseService } from 'lib/services/base/base.service';
 import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
-import { AccountPattern } from '../../../lib/enums/models/account.enums';
 import { getTokenFromContract } from '../../../lib/utils/helpers/smart.helper';
 
 @Injectable()
@@ -123,19 +122,26 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
   }
 
   async depositBalance(data: ISmartEvent) {
-    const account = await this.client
-      .send(AccountPattern.FIND_ONE, { query: { walletAddress: data.returnValues.sender } })
-      .toPromise();
-
+    let account: IAccount = await this.repository.findOne({ walletAddress: data.returnValues.sender });
     const currency = getTokenFromContract(data.returnValues.currency);
-    return super.updateOne(
-      {
+
+    if (account) {
+      return super.updateOne(
+        {
+          walletAddress: data.returnValues.sender,
+        },
+        {
+          [currency]: BigInt(account[currency]) + BigInt(data.returnValues.amount),
+        },
+      );
+    } else {
+      const count = await this.repository.count();
+      return super.create({
         walletAddress: data.returnValues.sender,
-      },
-      {
-        [currency]: BigInt(account[currency]) + BigInt(data.returnValues.amount),
-      },
-    );
+        nickname: `user-${count + 1}`,
+        [currency]: BigInt(data.returnValues.amount),
+      });
+    }
   }
 
   protected async makeQuery(findData: IAccountEntityQuery) {
