@@ -6,7 +6,7 @@ import { BattleGame } from './battleGame.entity';
 import { BATTLE_GAME_CLIENT } from '../battleGame.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { JoinOptions, Repository } from 'typeorm';
+import { JoinOptions, LessThan, Repository } from 'typeorm';
 import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
 import {
   IBattleGameByBattleQuery,
@@ -25,6 +25,8 @@ import { IAccount } from '../../../lib/interfaces/models/account.interface';
 import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
 import { TransactionType } from '../../../lib/enums/transaction.enums';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
 
 @Injectable()
 export class BattleGameService extends BaseService<IBattleGame, BattleGame> implements IBattleGameService {
@@ -33,6 +35,77 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     @InjectRepository(BattleGame) protected repository: Repository<BattleGame>,
   ) {
     super();
+  }
+
+  @Cron(CronExpression.EVERY_MINUTE)
+  async notStartedGames() {
+    let stopped = false;
+
+    let limit = 10;
+    let page = 1;
+
+    while (!stopped) {
+      const fullOptions: FindManyOptions<BattleGame> = {
+        where: {
+          start: false,
+          finish: false,
+          createDate: LessThan(moment().subtract(15, 'minutes').toDate()),
+        },
+        skip: limit * (page - 1),
+        take: limit,
+        join: {
+          alias: 'battleGame',
+          leftJoinAndSelect: { account: 'battleGame.account', battle: 'battleGame.battle' },
+        },
+      };
+
+      const games: any = await this.repository.find(fullOptions);
+
+      for (const game of games) {
+        await this.makeLeave(game);
+      }
+
+      page += 1;
+      if (!games.length) {
+        stopped = !games.length;
+        page = 1;
+      }
+    }
+  }
+
+  @Cron(CronExpression.EVERY_MINUTE)
+  async notFinishGames() {
+    let stopped = false;
+
+    let limit = 10;
+    let page = 1;
+
+    while (!stopped) {
+      const fullOptions: FindManyOptions<BattleGame> = {
+        where: {
+          start: true,
+          finish: false,
+          start_time: LessThan(moment().subtract(15, 'minutes').toDate()),
+        },
+        skip: limit * (page - 1),
+        take: limit,
+        join: {
+          alias: 'battleGame',
+          leftJoinAndSelect: { account: 'battleGame.account', battle: 'battleGame.battle' },
+        },
+      };
+
+      const games: any = await this.repository.find(fullOptions);
+      for (const game of games) {
+        await this.makeLeave(game);
+      }
+
+      page += 1;
+      if (!games.length) {
+        stopped = !games.length;
+        page = 1;
+      }
+    }
   }
 
   async findByBattle(findData: IBattleGameByBattleQuery) {
@@ -302,6 +375,98 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         include: ['battle', 'account'],
       },
     );
+  }
+
+  protected async makeLeave(game) {
+    await super.updateOne(
+      {
+        id: game.id,
+      },
+      {
+        finish: true,
+        leave: true,
+      },
+    );
+
+    await this.client
+      .send(AccountPattern.UPDATE_ONE, {
+        query: { id: game.account.id },
+        update: {
+          inGame: false,
+          loses: game.account.loses + 1,
+          rating: game.account.rating - 25,
+        },
+      })
+      .toPromise();
+
+    if (game.battle.players) {
+      const battleGames: any[] = await this.repository.find({
+        where: {
+          battle: game.battle.id,
+        },
+        join: {
+          alias: 'battleGame',
+          leftJoinAndSelect: { account: 'battleGame.account', battle: 'battleGame.battle' },
+        },
+      });
+
+      const winGame = _.find(battleGames, { finish: true, leave: false });
+      if (winGame) {
+        const winner = winGame.account;
+
+        await this.client
+          .send(AccountPattern.UPDATE_ONE, {
+            query: { id: winner.id },
+            update: {
+              wins: winner.wins + 1,
+              rating: winner.rating + 25,
+            },
+          })
+          .toPromise();
+
+        await super.updateOne(
+          {
+            id: winGame.id,
+          },
+          {
+            winner: true,
+          },
+        );
+
+        const battle = await this.client
+          .send(BattlePattern.UPDATE_ONE, {
+            query: { id: winGame.battle.id },
+            update: { winner: winner.id },
+          })
+          .toPromise();
+
+        const totalAmount = BigInt(battle.amount) * BigInt(battle.party);
+        const accountBalance = BigInt(winner[battle.currency]);
+        const newBalance = accountBalance + (totalAmount / BigInt(100)) * BigInt(90);
+        const commission = totalAmount - (totalAmount / BigInt(100)) * BigInt(90);
+        const amount = totalAmount - commission;
+
+        await this.client
+          .send(AccountPattern.UPDATE_ONE, {
+            query: { id: winner.id },
+            update: {
+              [battle.currency]: Number(newBalance),
+              ['e' + battle.currency]: Number(amount),
+            },
+          })
+          .toPromise();
+
+        await this.client
+          .send(TransactionPattern.CREATE, {
+            account: winner.id,
+            amount: Number(amount),
+            currency: battle.currency,
+            commission: Number(commission),
+            type: TransactionType.REWARD,
+          })
+          .toPromise();
+      }
+    }
   }
 
   protected makeJoin(options?: IBaseServiceOptions) {
