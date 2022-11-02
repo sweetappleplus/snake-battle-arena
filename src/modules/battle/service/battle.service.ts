@@ -34,7 +34,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   async listBattles(data: IBattleListEntityQuery) {
     const query = {
       ..._.omit(data, 'account'),
-      open: true,
+      // open: true,
     };
 
     return super.find(query, {});

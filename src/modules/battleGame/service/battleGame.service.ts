@@ -1,6 +1,6 @@
 import * as _ from 'lodash';
 import moment from 'moment';
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { BaseService } from '../../../lib/services/base/base.service';
 import { BattleGame } from './battleGame.entity';
 import { BATTLE_GAME_CLIENT } from '../battleGame.constants';
@@ -122,12 +122,23 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   }
 
   async start(data: IBattleGameStart): Promise<IBattleGame> {
+    const game = await this.repository.findOne({
+      id: data.id,
+      account: data.account,
+    });
+
+    if (game.start) {
+      throw new BadRequestException('game has been already started');
+    }
+
+    if (game.finish) {
+      throw new BadRequestException('game has been already finished');
+    }
+
     return await super.updateOne(
       {
         id: data.id,
         account: data.account,
-        start: false,
-        finish: false,
       },
       {
         start: true,
@@ -138,11 +149,22 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   }
 
   async score(data: IBattleGameScore): Promise<IBattleGame> {
-    const battleGame: IBattleGame = await super.findOneOrException({
+    const game = await this.repository.findOne({
       id: data.id,
       account: data.account,
-      start: true,
-      finish: false,
+    });
+
+    if (!game.start) {
+      throw new BadRequestException('game not started yet');
+    }
+
+    if (game.finish) {
+      throw new BadRequestException('game has been already finished');
+    }
+
+    const battleGame: IBattleGame = await super.findOne({
+      id: data.id,
+      account: data.account,
     });
 
     return await super.updateOne(
@@ -156,17 +178,23 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   }
 
   async finish(data: IBattleGameFinish, account: IAccount): Promise<IBattleGame> {
-    let battleGame: any = await super.findOneOrException(
+    let battleGame: any = await super.findOne(
       {
         id: data.id,
         account: account.id,
-        start: true,
-        finish: false,
       },
       {
         include: ['battle', 'account'],
       },
     );
+
+    if (!battleGame.start) {
+      throw new BadRequestException('game not started yet');
+    }
+
+    if (battleGame.finish) {
+      throw new BadRequestException('game has been already finished');
+    }
 
     const battle: IBattle = await this.client
       .send(BattlePattern.FIND_ONE, {

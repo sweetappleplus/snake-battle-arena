@@ -38,7 +38,7 @@ export class BattleGameQueryDto extends IdFieldQueryDto implements IBattleGameEn
   rating?: number;
 }
 
-export class BattleGameQueryByBattleDto extends PickType(BattleGameQueryDto, ['battle'] as const) {}
+export class BattleGameQueryByBattleDto extends PickType(BattleGameQueryDto, ['battle', 'leave'] as const) {}
 
 export class BattleGamePaginateDto
   extends IntersectionType(BattleGameQueryDto, PaginateDto)
