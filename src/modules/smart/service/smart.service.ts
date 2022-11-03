@@ -3,7 +3,7 @@ import Web3 from 'web3';
 import { BaseService } from '../../../lib/services/base/base.service';
 import { ISmart } from '../../../lib/interfaces/models/smart.interface';
 import { Smart } from './smart.entity';
-import { ISmartServiceInterface } from './smart.service.interface';
+import { ISmartService, ISmartWithdraw } from './smart.service.interface';
 import { SMART_CLIENT } from '../smart.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -15,7 +15,7 @@ import { SmartEventType } from '../../../lib/enums/models/smart-event.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 
 @Injectable()
-export class SmartService extends BaseService<ISmart, Smart> implements ISmartServiceInterface {
+export class SmartService extends BaseService<ISmart, Smart> implements ISmartService {
   private readonly logger: Logger = new Logger();
   private web3: Web3;
 
@@ -32,11 +32,73 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     await super.onApplicationBootstrap();
   }
 
+  async withdraw(data: ISmartWithdraw) {
+    data;
+    //   const { recipient, amountRecipient, recipientCommision, amountCommision, currency: curr } = data;
+    //
+    //   const contracts = this.configService.get('web3.contracts');
+    //   const abis = this.configService.get('web3.ABIs');
+    //
+    //   const contract = new this.web3.eth.Contract(
+    //     abis[SmartEventContractType.SNAKE_BATTLE],
+    //     contracts[SmartEventContractType.SNAKE_BATTLE],
+    //     {
+    //       from: this.web3.eth.defaultAccount,
+    //     },
+    //   );
+    //
+    //   const params = {
+    //     walletAddress: recipient,
+    //     amount: amountRecipient,
+    //     owner: recipientCommision,
+    //     commission: amountCommision,
+    //     currency: curr,
+    //   };
+    //
+    //   // const { walletAddress, amount, owner, commission, currency } = params;
+    //
+    //   // console.log('params', params);
+    //   try {
+    //     // const encoded = contract.methods.createOrder(walletAddress, amount, owner, commission, currency).encodeABI();
+    //     // var block = await this.web3.eth.getBlock('latest');
+    //     // var gasLimit = Math.round(block.gasLimit / block.transactions.length) || 500000;
+    //     // var tx = {
+    //     //   gas: gasLimit || 500000,
+    //     //   to: walletAddress,
+    //     //   data: encoded,
+    //     // };
+    //     // this.web3.eth.accounts
+    //     //   .signTransaction(tx, '1e53161b7fa0931fa854a8efa1f9da7a39bd9e543d6d5215e5315eae60e290ad')
+    //     //   .then((signed) => {
+    //     //     // this.web3.eth.sendSignedTransaction(signed.rawTransaction).on('receipt', console.log);
+    //     //   });
+    //     // await this.web3.eth.accounts.wallet.add('1e53161b7fa0931fa854a8efa1f9da7a39bd9e543d6d5215e5315eae60e290ad');
+    //     // const res = await contract.methods.createOrder(walletAddress, amount, owner, commission, currency).send({
+    //     //   from: '0x4A8D14fDda66D0aAB32cFe25f29e00a97Ab89b94',
+    //     //   gas: 500000,
+    //     // });
+    //     // console.log('res', res);
+    //     // return res;
+    //   } catch (e) {
+    //     // console.log('e', e);
+    //   }
+  }
+
   private async listenEvents() {
     const contracts = this.configService.get('web3.contracts');
     const abis = this.configService.get('web3.ABIs');
 
     await this.connectWeb3();
+
+    const res = await this.web3.eth.accounts.privateKeyToAccount(
+      '1e53161b7fa0931fa854a8efa1f9da7a39bd9e543d6d5215e5315eae60e290ad',
+    );
+    // console.log('res', res);
+
+    // const wall = await this.web3.eth.accounts.wallet.add(res);
+    // console.log('wall', wall);
+
+    this.web3.eth.defaultAccount = res.address;
 
     let fromBlock = await this.initFromBlock();
     let toBlock = fromBlock;

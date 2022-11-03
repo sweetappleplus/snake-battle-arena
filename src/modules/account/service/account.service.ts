@@ -24,6 +24,7 @@ import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { BaseService } from 'lib/services/base/base.service';
 import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
 import { getTokenFromContract } from '../../../lib/utils/helpers/smart.helper';
+import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 
 @Injectable()
 export class AccountService extends BaseService<IAccount, Account> implements IAccountService {
@@ -142,6 +143,22 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
         [currency]: BigInt(data.returnValues.amount),
       });
     }
+  }
+
+  async withdrawBalance(account: IAccount) {
+    await this.client
+      .send(SmartStatsEventPattern.WITHDRAW_BALANCE, {
+        recipient: account.walletAddress,
+        amountRecipient: '100000000000000000000',
+        // amountRecipient: 4,
+        recipientCommision: '0x4A8D14fDda66D0aAB32cFe25f29e00a97Ab89b94',
+        // amountCommision: Number(20000000000000000 * 0.2),
+        amountCommision: '0',
+        currency: '0x53a38d12b84a7413eda4b1206a7a28b59aed9850',
+      })
+      .toPromise();
+
+    // console.log('res 123', res);
   }
 
   protected async makeQuery(findData: IAccountEntityQuery) {

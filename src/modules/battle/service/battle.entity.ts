@@ -39,4 +39,7 @@ export class Battle extends BaseEntity implements IBattle {
 
   @Column({ nullable: true })
   password?: string;
+
+  @Column({ nullable: true })
+  commission?: boolean;
 }

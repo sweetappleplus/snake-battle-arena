@@ -26,6 +26,8 @@ export interface IAccountService {
   refresh(data: ITokenRefresh): Promise<IAccountEntityTokens>;
 
   depositBalance(data: ISmartEvent): Promise<IAccount>;
+
+  withdrawBalance(account: IAccount): Promise<any>;
 }
 
 export interface IAccountCreate extends Pick<IAccountBase, 'walletAddress' | 'nickname' | 'lang'> {}

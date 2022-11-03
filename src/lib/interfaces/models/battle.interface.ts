@@ -11,6 +11,7 @@ export interface IBattleBase {
   winner: string | IAccount;
   players: number;
   password?: string;
+  commission?: boolean;
 }
 
 export interface IBattle extends IEntity, IBattleBase {}

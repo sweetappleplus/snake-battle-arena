@@ -14,6 +14,7 @@ import { AccountLoginConfirmDto, AccountLoginDto } from '../../dto/account.login
 import { AccountTokensDto } from '../../dto/account.tokens.dto';
 import { NonceWithMessageDto } from 'lib/dto/models/nonce.dto';
 import { TokenFieldDto } from 'lib/dto/token-field.dto';
+import { Account } from '../../service/account.entity';
 
 @ApiBearerAuth()
 @ApiTags('account')
@@ -39,6 +40,12 @@ export class AccountSiteController {
   async patch(@Req() req: Request, @Body() dto: AccountSiteUpdateDto): Promise<AccountDto> {
     const result = await this.service.updateOne({ id: req.account.id }, dto);
     return plainModelToClass(AccountDto, result);
+  }
+
+  @Post('withdraw')
+  @AccountMethod({ response: { status: 200, type: AccountDto } })
+  async withdraw(@Req() req: Request) {
+    return this.service.withdrawBalance(req.account as Account);
   }
 
   @Post('nonce')
