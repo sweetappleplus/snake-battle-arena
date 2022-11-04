@@ -26,6 +26,7 @@ export interface IBattleGameService {
 export interface IBattleGameEntityQuery extends Partial<IBattleGameBase> {
   id?: string;
   ids?: string[];
+  battles?: string[];
 }
 
 export interface IBattleGameByBattleQuery extends Pick<IBattleGameBase, 'battle'> {}

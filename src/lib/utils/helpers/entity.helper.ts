@@ -9,7 +9,7 @@ export const queryPaginateParser = function <T extends PaginateDto, E extends an
   ctx: ClassConstructor<E>,
   additionalFields?: string[],
 ): { model: E; paginate: IPaginateOptions } {
-  const paginateFieldsNames = ['page', 'limit', 'sort', 'select'];
+  const paginateFieldsNames = ['page', 'limit', 'sort', 'select', 'include'];
 
   if (additionalFields) {
     paginateFieldsNames.push(...additionalFields);

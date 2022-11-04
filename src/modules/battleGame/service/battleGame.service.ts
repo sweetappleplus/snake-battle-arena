@@ -6,7 +6,7 @@ import { BattleGame } from './battleGame.entity';
 import { BATTLE_GAME_CLIENT } from '../battleGame.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { JoinOptions, LessThan, Repository } from 'typeorm';
+import { In, JoinOptions, LessThan, Repository } from 'typeorm';
 import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
 import {
   IBattleGameByBattleQuery,
@@ -27,6 +27,7 @@ import { TransactionPattern } from '../../../lib/enums/models/transaction.enums'
 import { TransactionType } from '../../../lib/enums/transaction.enums';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
+import { FindConditions } from 'typeorm/find-options/FindConditions';
 
 @Injectable()
 export class BattleGameService extends BaseService<IBattleGame, BattleGame> implements IBattleGameService {
@@ -495,6 +496,20 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
           .toPromise();
       }
     }
+  }
+
+  protected async makeQuery(findData: IBattleGameEntityQuery) {
+    const query: FindConditions<BattleGame> = _.omit(findData, ['ids', 'battles']);
+
+    if (findData.ids) {
+      query.id = In<string>(findData.ids) as any;
+    }
+
+    if (findData.battles) {
+      query.battle = In<string>(findData.battles) as any;
+    }
+
+    return query;
   }
 
   protected makeJoin(options?: IBaseServiceOptions) {
