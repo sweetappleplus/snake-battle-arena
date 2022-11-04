@@ -3,6 +3,7 @@ import { IAccount } from 'lib/interfaces/models/account.interface';
 import { BaseEntity } from 'lib/services/base/base.entity';
 import _ from 'lodash';
 import { Lang } from '../../../lib/enums/common.enums';
+import { TokenEntityType } from '../../../lib/enums/models/token.enums';
 
 @Entity()
 export class Account extends BaseEntity implements IAccount {
@@ -24,14 +25,81 @@ export class Account extends BaseEntity implements IAccount {
   @Column({ default: 2000, nullable: false })
   rating: number;
 
-  @Column({ default: 0, nullable: false })
+  @Column({
+    transformer: {
+      to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
+      from: (value) => value * 1e18,
+    },
+    type: 'decimal',
+    precision: 18,
+    scale: 15,
+    default: 0,
+  })
   snk: number;
 
-  @Column({ default: 0, nullable: false })
+  @Column({
+    transformer: {
+      to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
+      from: (value) => value * 1e18,
+    },
+    type: 'decimal',
+    precision: 18,
+    scale: 15,
+    default: 0,
+  })
+  esnk: number;
+
+  @Column({
+    transformer: {
+      to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
+      from: (value) => value * 1e18,
+    },
+    type: 'decimal',
+    precision: 18,
+    scale: 15,
+    default: 0,
+  })
   bnb: number;
 
-  @Column({ default: 0, nullable: false })
-  usdt: number;
+  @Column({
+    transformer: {
+      to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
+      from: (value) => value * 1e18,
+    },
+    type: 'decimal',
+    precision: 18,
+    scale: 15,
+    default: 0,
+  })
+  ebnb: number;
+
+  @Column({
+    transformer: {
+      to: (value: bigint) => {
+        return value ? Number(value) / 1e18 : 0;
+      },
+      from: (value) => value * 1e18,
+    },
+    type: 'decimal',
+    precision: 18,
+    scale: 15,
+    default: 0,
+  })
+  busd: number;
+
+  @Column({
+    transformer: {
+      to: (value: bigint) => {
+        return value ? Number(value) / 1e18 : 0;
+      },
+      from: (value) => value * 1e18,
+    },
+    type: 'decimal',
+    precision: 18,
+    scale: 15,
+    default: 0,
+  })
+  ebusd: number;
 
   @Column({ default: 0, nullable: false })
   tickets: number;
@@ -55,6 +123,9 @@ export class Account extends BaseEntity implements IAccount {
   withdrawBlocked: boolean;
 
   @Column({ default: false, nullable: false })
+  inGame: boolean;
+
+  @Column({ default: false, nullable: false })
   blocked: boolean;
 
   @Index()
@@ -63,4 +134,7 @@ export class Account extends BaseEntity implements IAccount {
 
   @Column({ default: Lang.EN, nullable: false, enum: _.values(Lang), enumName: 'Lang' })
   lang: Lang;
+
+  @Column({ default: TokenEntityType.ACCOUNT, nullable: false, enum: _.values(TokenEntityType), enumName: 'Role' })
+  role: TokenEntityType;
 }

@@ -13,3 +13,7 @@ export interface IPaginateOptions {
   limit: number;
   include?: string[];
 }
+
+export interface ICountResult {
+  count: number;
+}

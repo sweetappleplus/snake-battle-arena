@@ -79,6 +79,7 @@ export async function bootstrap(params: BootstrapParams) {
     const swaggerDocument = SwaggerModule.createDocument(app, swaggerOptions, params.additionalSwaggerOptions);
 
     if (swaggerDocument) {
+      // console.log(`http://localhost:${configService.get('port')}/api/1.0/${params.serviceName}/swagger`);
       SwaggerModule.setup(`api/1.0/${params.serviceName}/swagger`, app, swaggerDocument, {
         swaggerOptions: { withCredentials: true },
       });

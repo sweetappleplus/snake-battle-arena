@@ -102,10 +102,10 @@ export abstract class BaseService<E, T extends BaseEntity & E> {
 
   async find(
     findData: Partial<T> & IIdsFieldQuery & any,
-    options: IPaginateOptions & { [key: string]: boolean } & any,
+    options: IPaginateOptions & { [key: string]: boolean } & any = {},
   ) {
-    const page = options.page ?? 0;
-    const limit = options.limit;
+    const page = options.page ?? 1;
+    const limit = options.limit ?? 10;
 
     const fullOptions: FindManyOptions<T> = {
       where: await this.makeQuery(findData),

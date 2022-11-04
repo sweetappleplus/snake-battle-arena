@@ -8,8 +8,11 @@ export interface IAccountBase extends IWalletAddressField, IBlockedField, ILangF
   nickname: string;
   rating: number;
   snk: number;
+  esnk: number;
   bnb: number;
-  usdt: number;
+  ebnb: number;
+  busd: number;
+  ebusd: number;
   tickets: number;
   wins: number;
   loses: number;
@@ -17,6 +20,7 @@ export interface IAccountBase extends IWalletAddressField, IBlockedField, ILangF
   listGame: number;
   firstGame: number;
   withdrawBlocked: boolean;
+  inGame: boolean;
 }
 
 export interface IAccount extends IEntity, IAccountBase {}

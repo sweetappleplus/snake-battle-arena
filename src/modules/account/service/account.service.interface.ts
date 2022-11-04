@@ -2,6 +2,7 @@ import { IAccount, IAccountBase } from 'lib/interfaces/models/account.interface'
 import { IPaginateOptions, IPaginateResult } from 'lib/interfaces/paginate.interface';
 import { INonceCreate, INonceValidate, INonceWithMessage } from 'lib/interfaces/models/nonce.interface';
 import { ITokenBase, ITokenRefresh } from 'lib/interfaces/models/token.interface';
+import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
 
 export interface IAccountService {
   create(data: IAccountCreate): Promise<IAccount>;
@@ -23,6 +24,10 @@ export interface IAccountService {
   logout(data: IAccountLogout): Promise<void>;
 
   refresh(data: ITokenRefresh): Promise<IAccountEntityTokens>;
+
+  depositBalance(data: ISmartEvent): Promise<IAccount>;
+
+  withdrawBalance(account: IAccount): Promise<any>;
 }
 
 export interface IAccountCreate extends Pick<IAccountBase, 'walletAddress' | 'nickname' | 'lang'> {}

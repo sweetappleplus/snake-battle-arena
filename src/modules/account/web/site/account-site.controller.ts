@@ -31,7 +31,7 @@ export class AccountSiteController {
   @Get()
   @AccountMethod({ response: { status: 200, type: AccountDto } })
   getAccount(@Req() req: Request): IAccount {
-    return req.account;
+    return plainModelToClass(AccountDto, req.account);
   }
 
   @Patch()
@@ -40,6 +40,12 @@ export class AccountSiteController {
     const result = await this.service.updateOne({ id: req.account.id }, dto);
     return plainModelToClass(AccountDto, result);
   }
+
+  // @Post('withdraw')
+  // @AccountMethod({ response: { status: 200, type: AccountDto } })
+  // async withdraw(@Req() req: Request) {
+  //   return this.service.withdrawBalance(req.account as Account);
+  // }
 
   @Post('nonce')
   @Method({ response: { status: 201, type: NonceWithMessageDto } })

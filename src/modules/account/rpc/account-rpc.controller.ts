@@ -7,6 +7,8 @@ import { queryPaginateParser } from 'lib/utils/helpers/entity.helper';
 import { AccountPaginateDto, AccountQueryDto, AccountRPCQueryDto } from '../dto/account.query.dto';
 import { AccountUpdateRPCDto } from '../dto/account.update.dto';
 import { IPaginateResult } from 'lib/interfaces/paginate.interface';
+import { plainToClass } from 'class-transformer';
+import { AccountDto } from '../../../lib/dto/models/account.dto';
 
 @Controller()
 export class AccountRPCController {
@@ -19,8 +21,9 @@ export class AccountRPCController {
   }
 
   @CatcherMessagePattern(AccountPattern.UPDATE_ONE)
-  updateById({ query, update }: AccountUpdateRPCDto): Promise<IAccount> {
-    return this.service.updateOne(query, update);
+  async updateById({ query, update }: AccountUpdateRPCDto): Promise<IAccount> {
+    const account = await this.service.updateOne(query, update);
+    return plainToClass(AccountDto, account);
   }
 
   @CatcherMessagePattern(AccountPattern.FIND_ONE_OR_EXCEPTION)

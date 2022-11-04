@@ -1,11 +1,11 @@
 import { IEntity } from '../../interfaces/entity.interface';
-import { PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { CreateDateColumn, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
 export class BaseEntity implements IEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @UpdateDateColumn({ type: 'timestamptz' })
+  @CreateDateColumn({ type: 'timestamptz' })
   createDate: Date;
 
   @UpdateDateColumn({ type: 'timestamptz' })

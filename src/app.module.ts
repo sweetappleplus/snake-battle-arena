@@ -14,6 +14,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MigrationModule } from 'lib/modules/migration/migration.module';
 import { migrations } from './migrations';
 import { ShutdownServiceModule } from './lib/modules/shutdown/shutdown.service.module';
+import { TransactionModule } from './modules/transaction/transaction.module';
+import { BattleModule } from './modules/battle/battle.module';
+import { BattleGameModule } from './modules/battleGame/battleGame.module';
+import { SmartModule } from './modules/smart/smart.module';
+import { ExternalSubscriberModule } from './modules/external-subscriber/external-subscriber.module';
 
 @Module({
   imports: [
@@ -26,9 +31,14 @@ import { ShutdownServiceModule } from './lib/modules/shutdown/shutdown.service.m
     CommonModule.register({ AuthGuard, config }),
     ScheduleModule.forRoot(),
     ShutdownServiceModule,
+    ExternalSubscriberModule,
     AccountModule,
+    BattleModule,
+    BattleGameModule,
     NonceModule,
     TokenModule,
+    TransactionModule,
+    SmartModule,
     MigrationModule.register({ migrations }),
   ],
 })
