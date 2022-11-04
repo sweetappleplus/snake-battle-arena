@@ -23,6 +23,13 @@ export class BattleSiteController {
     return plainModelToClass(BattleDto, result);
   }
 
+  @Get('')
+  @AccountMethod({ response: { status: 201, type: BattleDto } })
+  async many(@Req() req: Request, @Query() dto: BattleListDto): Promise<BattleDto> {
+    const result = await this.service.manyBattles({ ...dto }, req.account as Account);
+    return plainModelToClass(BattleDto, result);
+  }
+
   @Post('auto')
   @AccountMethod({ response: { status: 201, type: BattleDto } })
   async autoBattle(@Req() req: Request, @Body() dto: BattleAutoCreateDto): Promise<BattleDto> {

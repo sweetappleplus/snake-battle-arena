@@ -40,6 +40,38 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     return super.find(query, {});
   }
 
+  async manyBattles(data: IBattleListEntityQuery, account: IAccount) {
+    const { docs: accountBattleGames } = await this.client
+      .send(BattleGamePattern.FIND_WITH_PAGINATE, {
+        account: account.id,
+        include: ['account', 'battle'],
+      })
+      .toPromise();
+
+    const battleIds: string[] = _.map(accountBattleGames, (battleGame: any) => battleGame.battle.id);
+    const { docs: allBattleGames } = await this.client
+      .send(BattleGamePattern.FIND_WITH_PAGINATE, {
+        battles: battleIds,
+        include: ['account', 'battle'],
+      })
+      .toPromise();
+
+    const battles = _.map(battleIds, (id: string) => {
+      const battles: any[] = _.filter(allBattleGames, (battleGame) => (battleGame.battle.id = id));
+      const battle = battles[0].battle;
+      const battleGames = _.map(battles, (battle) => {
+        return _.omit(battle, ['battle']);
+      });
+
+      return {
+        ...battle,
+        battleGames,
+      };
+    });
+
+    return battles;
+  }
+
   async createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle> {
     const convertedAmount = convertToDecimal(data.amount, data.currency);
     const accountBalance: bigint = BigInt(account[data.currency]);
