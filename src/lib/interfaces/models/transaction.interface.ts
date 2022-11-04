@@ -1,6 +1,6 @@
 import { IEntity } from '../entity.interface';
 import { IAccount } from './account.interface';
-import { TransactionType } from '../../enums/transaction.enums';
+import { TransactionStatusType, TransactionType } from '../../enums/transaction.enums';
 import { Currency } from '../../enums/common.enums';
 
 export interface ITransactionBase {
@@ -10,6 +10,7 @@ export interface ITransactionBase {
   commission?: number;
   currency: Currency;
   type: TransactionType;
+  status?: TransactionStatusType;
 }
 
 export interface ITransaction extends IEntity, ITransactionBase {}

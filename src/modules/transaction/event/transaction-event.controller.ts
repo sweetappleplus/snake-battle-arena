@@ -12,4 +12,14 @@ export class TransactionEventController {
   deposit(dto: ISmartEvent, account) {
     return this.service.depositBalance(dto, account);
   }
+
+  @CatcherEventPattern(TransactionEventPattern.CREATE_ORDER)
+  createOrder(dto: ISmartEvent) {
+    return this.service.createdOrder(dto);
+  }
+
+  @CatcherEventPattern(TransactionEventPattern.WITHDRAWAL)
+  withdrawal(dto: ISmartEvent) {
+    return this.service.withdrawal(dto);
+  }
 }

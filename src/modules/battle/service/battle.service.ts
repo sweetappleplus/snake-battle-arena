@@ -5,6 +5,7 @@ import { Battle } from './battle.entity';
 import {
   IAutoBattleCreate,
   IBattleCreateFromList,
+  IBattleFindCommission,
   IBattleListEntityQuery,
   IBattleService,
 } from './battle.service.interface';
@@ -249,5 +250,24 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       .toPromise();
 
     return battle;
+  }
+
+  async findCommission(data: IBattleFindCommission): Promise<number> {
+    const condition = {
+      commission: null,
+      winner: data.account,
+      currency: data.currency,
+    };
+
+    const battles: IBattle[] = await this.repository.find(condition);
+    if (battles.length) {
+      for (const battle of battles) {
+        await super.updateOne({ id: battle.id }, { commission: true });
+      }
+
+      return _.reduce(battles, (memo, value) => (memo += value.amount * value.party * 0.1), 0);
+    }
+
+    return 0;
   }
 }

@@ -54,6 +54,10 @@ export const config = () => ({
   whiteListIp: [],
   chainId: process.env.CHAIN_ID || 97,
   web3: {
+    wallet: {
+      address: process.env.WALLET_ADDRESS_ADMIN,
+      privateKey: process.env.PRIVATE_KEY_ADMIN,
+    },
     urls: _.split(process.env.SMART_EVENT_URLS, ','),
     contracts: {
       [SmartEventContractType.SNAKE_BATTLE]: '0x65659cF2958b8872129450171B02af277c82f640',

@@ -3,9 +3,8 @@ export interface ISmartService {
 }
 
 export interface ISmartWithdraw {
-  recipient: string;
-  amountRecipient: number;
-  recipientCommision?: string;
-  amountCommision?: number;
+  walletAddress: string;
+  amount: number;
+  commission?: number;
   currency: string;
 }

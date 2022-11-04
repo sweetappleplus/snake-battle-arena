@@ -2,7 +2,7 @@ import { Column, Entity, ManyToOne } from 'typeorm';
 import { BaseEntity } from 'lib/services/base/base.entity';
 import { ITransaction } from '../../../lib/interfaces/models/transaction.interface';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
-import { TransactionType } from '../../../lib/enums/transaction.enums';
+import { TransactionStatusType, TransactionType } from '../../../lib/enums/transaction.enums';
 import _ from 'lodash';
 import { Currency } from '../../../lib/enums/common.enums';
 
@@ -43,4 +43,7 @@ export class Transaction extends BaseEntity implements ITransaction {
 
   @Column({ nullable: false, enum: _.values(TransactionType), enumName: 'TransactionType' })
   type: TransactionType;
+
+  @Column({ nullable: true, enum: _.values(TransactionStatusType), enumName: 'TransactionStatusType' })
+  status?: TransactionStatusType;
 }

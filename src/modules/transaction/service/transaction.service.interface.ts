@@ -1,11 +1,23 @@
 import { ITransaction, ITransactionBase } from '../../../lib/interfaces/models/transaction.interface';
 import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
+import { Currency } from '../../../lib/enums/common.enums';
 
 export interface ITransactionService {
   create(data: ITransactionCreate): Promise<ITransaction>;
 
   depositBalance(data: ISmartEvent, account: IAccount): Promise<ITransaction>;
+
+  createdOrder(data: ISmartEvent): Promise<ITransaction>;
+
+  withdrawal(data: ISmartEvent): Promise<ITransaction>;
+
+  withdraw(data: ITransactionWithdraw, account: IAccount): Promise<ITransaction>;
 }
 
 export interface ITransactionCreate extends ITransactionBase {}
+
+export interface ITransactionWithdraw {
+  currency: Currency;
+  amount: number;
+}
