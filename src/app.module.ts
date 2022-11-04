@@ -17,6 +17,8 @@ import { ShutdownServiceModule } from './lib/modules/shutdown/shutdown.service.m
 import { TransactionModule } from './modules/transaction/transaction.module';
 import { BattleModule } from './modules/battle/battle.module';
 import { BattleGameModule } from './modules/battleGame/battleGame.module';
+import { SmartModule } from './modules/smart/smart.module';
+import { ExternalSubscriberModule } from './modules/external-subscriber/external-subscriber.module';
 
 @Module({
   imports: [
@@ -29,12 +31,14 @@ import { BattleGameModule } from './modules/battleGame/battleGame.module';
     CommonModule.register({ AuthGuard, config }),
     ScheduleModule.forRoot(),
     ShutdownServiceModule,
+    ExternalSubscriberModule,
     AccountModule,
     BattleModule,
     BattleGameModule,
     NonceModule,
     TokenModule,
     TransactionModule,
+    SmartModule,
     MigrationModule.register({ migrations }),
   ],
 })

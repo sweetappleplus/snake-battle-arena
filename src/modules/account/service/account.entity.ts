@@ -27,44 +27,48 @@ export class Account extends BaseEntity implements IAccount {
 
   @Column({
     transformer: {
-      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
-      from: (value) => value * 1e17,
+      to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
+      from: (value) => value * 1e18,
     },
     type: 'decimal',
     precision: 18,
+    scale: 15,
     default: 0,
   })
   snk: number;
 
   @Column({
     transformer: {
-      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
-      from: (value) => value * 1e17,
+      to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
+      from: (value) => value * 1e18,
     },
     type: 'decimal',
     precision: 18,
+    scale: 15,
     default: 0,
   })
   esnk: number;
 
   @Column({
     transformer: {
-      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
-      from: (value) => value * 1e17,
+      to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
+      from: (value) => value * 1e18,
     },
     type: 'decimal',
     precision: 18,
+    scale: 15,
     default: 0,
   })
   bnb: number;
 
   @Column({
     transformer: {
-      to: (value: bigint) => (value ? Number(value) / 1e17 : 0),
-      from: (value) => value * 1e17,
+      to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
+      from: (value) => value * 1e18,
     },
     type: 'decimal',
     precision: 18,
+    scale: 15,
     default: 0,
   })
   ebnb: number;
@@ -72,12 +76,13 @@ export class Account extends BaseEntity implements IAccount {
   @Column({
     transformer: {
       to: (value: bigint) => {
-        return value ? Number(value) / 1e17 : 0;
+        return value ? Number(value) / 1e18 : 0;
       },
-      from: (value) => value * 1e17,
+      from: (value) => value * 1e18,
     },
     type: 'decimal',
     precision: 18,
+    scale: 15,
     default: 0,
   })
   busd: number;
@@ -85,12 +90,13 @@ export class Account extends BaseEntity implements IAccount {
   @Column({
     transformer: {
       to: (value: bigint) => {
-        return value ? Number(value) / 1e17 : 0;
+        return value ? Number(value) / 1e18 : 0;
       },
-      from: (value) => value * 1e17,
+      from: (value) => value * 1e18,
     },
     type: 'decimal',
     precision: 18,
+    scale: 15,
     default: 0,
   })
   ebusd: number;

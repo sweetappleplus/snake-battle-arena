@@ -41,6 +41,12 @@ export class AccountSiteController {
     return plainModelToClass(AccountDto, result);
   }
 
+  // @Post('withdraw')
+  // @AccountMethod({ response: { status: 200, type: AccountDto } })
+  // async withdraw(@Req() req: Request) {
+  //   return this.service.withdrawBalance(req.account as Account);
+  // }
+
   @Post('nonce')
   @Method({ response: { status: 201, type: NonceWithMessageDto } })
   async login(@Req() req: Request, @Body() dto: AccountLoginDto): Promise<NonceWithMessageDto> {

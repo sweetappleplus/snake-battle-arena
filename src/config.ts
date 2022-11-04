@@ -1,6 +1,7 @@
 import { config as dotConfig } from 'dotenv';
 import _ from 'lodash';
 import { stringToBoolean } from './lib/utils/helpers/string.helper';
+import { SmartEventContractType } from './lib/enums/models/smart-event.enums';
 
 dotConfig();
 
@@ -55,6 +56,7 @@ export const config = () => ({
   web3: {
     urls: _.split(process.env.SMART_EVENT_URLS, ','),
     contracts: {
+      [SmartEventContractType.SNAKE_BATTLE]: '0x65659cF2958b8872129450171B02af277c82f640',
       // [SmartEventContractType.ARTIFACT_SHOP]: '0xa64054fBa4DF4229e3A0DA33bda3399202648296',
       // [SmartEventContractType.SNAKE_EGGS_SHOP]: '0x46Fa562b41C4e9c941b7b6B01C627C9feB825a3B',
       // "snakeArtifactsNFT": "0x4021A841F33b037Bd25c8eDF84D668d44c7aFB2a",
@@ -64,6 +66,547 @@ export const config = () => ({
       //"snakeP2P": "0x08b131392c9424d520862450c9a6a6F5D104247a"
     },
     ABIs: {
+      [SmartEventContractType.SNAKE_BATTLE]: [
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: false,
+              internalType: 'address',
+              name: 'recipient',
+              type: 'address',
+            },
+            {
+              indexed: false,
+              internalType: 'uint256',
+              name: 'amountRecipient',
+              type: 'uint256',
+            },
+            {
+              indexed: false,
+              internalType: 'address',
+              name: 'recipientCommision',
+              type: 'address',
+            },
+            {
+              indexed: false,
+              internalType: 'uint256',
+              name: 'amountCommision',
+              type: 'uint256',
+            },
+            {
+              indexed: false,
+              internalType: 'address',
+              name: 'currency',
+              type: 'address',
+            },
+          ],
+          name: 'CreateOrder',
+          type: 'event',
+        },
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: true,
+              internalType: 'address',
+              name: 'currency',
+              type: 'address',
+            },
+            {
+              indexed: true,
+              internalType: 'address',
+              name: 'sender',
+              type: 'address',
+            },
+            {
+              indexed: false,
+              internalType: 'uint256',
+              name: 'amount',
+              type: 'uint256',
+            },
+          ],
+          name: 'DepositBalance',
+          type: 'event',
+        },
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: true,
+              internalType: 'address',
+              name: 'recipient',
+              type: 'address',
+            },
+            {
+              indexed: false,
+              internalType: 'bool',
+              name: 'isExpired',
+              type: 'bool',
+            },
+          ],
+          name: 'ExpiredOrder',
+          type: 'event',
+        },
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: false,
+              internalType: 'uint8',
+              name: 'version',
+              type: 'uint8',
+            },
+          ],
+          name: 'Initialized',
+          type: 'event',
+        },
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: true,
+              internalType: 'bytes32',
+              name: 'role',
+              type: 'bytes32',
+            },
+            {
+              indexed: true,
+              internalType: 'bytes32',
+              name: 'previousAdminRole',
+              type: 'bytes32',
+            },
+            {
+              indexed: true,
+              internalType: 'bytes32',
+              name: 'newAdminRole',
+              type: 'bytes32',
+            },
+          ],
+          name: 'RoleAdminChanged',
+          type: 'event',
+        },
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: true,
+              internalType: 'bytes32',
+              name: 'role',
+              type: 'bytes32',
+            },
+            {
+              indexed: true,
+              internalType: 'address',
+              name: 'account',
+              type: 'address',
+            },
+            {
+              indexed: true,
+              internalType: 'address',
+              name: 'sender',
+              type: 'address',
+            },
+          ],
+          name: 'RoleGranted',
+          type: 'event',
+        },
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: true,
+              internalType: 'bytes32',
+              name: 'role',
+              type: 'bytes32',
+            },
+            {
+              indexed: true,
+              internalType: 'address',
+              name: 'account',
+              type: 'address',
+            },
+            {
+              indexed: true,
+              internalType: 'address',
+              name: 'sender',
+              type: 'address',
+            },
+          ],
+          name: 'RoleRevoked',
+          type: 'event',
+        },
+        {
+          anonymous: false,
+          inputs: [
+            {
+              indexed: true,
+              internalType: 'address',
+              name: 'recipient',
+              type: 'address',
+            },
+            {
+              indexed: false,
+              internalType: 'uint256',
+              name: 'amountRecipient',
+              type: 'uint256',
+            },
+            {
+              indexed: true,
+              internalType: 'address',
+              name: 'currency',
+              type: 'address',
+            },
+          ],
+          name: 'Withdrawal',
+          type: 'event',
+        },
+        {
+          inputs: [],
+          name: 'DEFAULT_ADMIN_ROLE',
+          outputs: [
+            {
+              internalType: 'bytes32',
+              name: '',
+              type: 'bytes32',
+            },
+          ],
+          stateMutability: 'view',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'contract IERC20',
+              name: 'currency',
+              type: 'address',
+            },
+          ],
+          name: 'balanceOf',
+          outputs: [
+            {
+              internalType: 'uint256',
+              name: '',
+              type: 'uint256',
+            },
+          ],
+          stateMutability: 'view',
+          type: 'function',
+        },
+        {
+          inputs: [],
+          name: 'balanceOf',
+          outputs: [
+            {
+              internalType: 'uint256',
+              name: '',
+              type: 'uint256',
+            },
+          ],
+          stateMutability: 'view',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'address',
+              name: 'recipient',
+              type: 'address',
+            },
+            {
+              internalType: 'uint256',
+              name: 'amountRecipient',
+              type: 'uint256',
+            },
+            {
+              internalType: 'address',
+              name: 'recipientCommision',
+              type: 'address',
+            },
+            {
+              internalType: 'uint256',
+              name: 'amountCommision',
+              type: 'uint256',
+            },
+            {
+              internalType: 'contract IERC20',
+              name: 'currency',
+              type: 'address',
+            },
+          ],
+          name: 'createOrder',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'address',
+              name: 'recipient',
+              type: 'address',
+            },
+            {
+              internalType: 'uint256',
+              name: 'amountRecipient',
+              type: 'uint256',
+            },
+            {
+              internalType: 'address',
+              name: 'recipientCommision',
+              type: 'address',
+            },
+            {
+              internalType: 'uint256',
+              name: 'amountCommision',
+              type: 'uint256',
+            },
+          ],
+          name: 'createOrder',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'contract IERC20',
+              name: 'currency',
+              type: 'address',
+            },
+            {
+              internalType: 'uint256',
+              name: 'amount',
+              type: 'uint256',
+            },
+          ],
+          name: 'deposit',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+        {
+          inputs: [],
+          name: 'deposit',
+          outputs: [],
+          stateMutability: 'payable',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'bytes32',
+              name: 'role',
+              type: 'bytes32',
+            },
+          ],
+          name: 'getRoleAdmin',
+          outputs: [
+            {
+              internalType: 'bytes32',
+              name: '',
+              type: 'bytes32',
+            },
+          ],
+          stateMutability: 'view',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'bytes32',
+              name: 'role',
+              type: 'bytes32',
+            },
+            {
+              internalType: 'address',
+              name: 'account',
+              type: 'address',
+            },
+          ],
+          name: 'grantRole',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'bytes32',
+              name: 'role',
+              type: 'bytes32',
+            },
+            {
+              internalType: 'address',
+              name: 'account',
+              type: 'address',
+            },
+          ],
+          name: 'hasRole',
+          outputs: [
+            {
+              internalType: 'bool',
+              name: '',
+              type: 'bool',
+            },
+          ],
+          stateMutability: 'view',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'address',
+              name: '_cryptoAdmin',
+              type: 'address',
+            },
+          ],
+          name: 'initialize',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'address',
+              name: '',
+              type: 'address',
+            },
+          ],
+          name: 'isFirstOrder',
+          outputs: [
+            {
+              internalType: 'bool',
+              name: '',
+              type: 'bool',
+            },
+          ],
+          stateMutability: 'view',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'address',
+              name: '',
+              type: 'address',
+            },
+          ],
+          name: 'orders',
+          outputs: [
+            {
+              internalType: 'uint256',
+              name: 'amountRecipient',
+              type: 'uint256',
+            },
+            {
+              internalType: 'address',
+              name: 'recipientCommision',
+              type: 'address',
+            },
+            {
+              internalType: 'uint256',
+              name: 'amountCommision',
+              type: 'uint256',
+            },
+            {
+              internalType: 'address',
+              name: 'currency',
+              type: 'address',
+            },
+            {
+              internalType: 'bool',
+              name: 'isExpired',
+              type: 'bool',
+            },
+          ],
+          stateMutability: 'view',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'bytes32',
+              name: 'role',
+              type: 'bytes32',
+            },
+            {
+              internalType: 'address',
+              name: 'account',
+              type: 'address',
+            },
+          ],
+          name: 'renounceRole',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'bytes32',
+              name: 'role',
+              type: 'bytes32',
+            },
+            {
+              internalType: 'address',
+              name: 'account',
+              type: 'address',
+            },
+          ],
+          name: 'revokeRole',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'address',
+              name: 'recipient',
+              type: 'address',
+            },
+          ],
+          name: 'setExpiredOrder',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+        {
+          inputs: [],
+          name: 'setExpiredOrder',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+        {
+          inputs: [
+            {
+              internalType: 'bytes4',
+              name: 'interfaceId',
+              type: 'bytes4',
+            },
+          ],
+          name: 'supportsInterface',
+          outputs: [
+            {
+              internalType: 'bool',
+              name: '',
+              type: 'bool',
+            },
+          ],
+          stateMutability: 'view',
+          type: 'function',
+        },
+        {
+          inputs: [],
+          name: 'withdrawal',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function',
+        },
+      ],
       artifactsShop: [
         {
           inputs: [

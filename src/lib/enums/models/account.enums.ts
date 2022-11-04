@@ -4,3 +4,7 @@ export enum AccountPattern {
   FIND_ONE_OR_EXCEPTION = 'auth.find.one.or.exception',
   FIND_WITH_PAGINATE = 'auth.account.find.with.paginate',
 }
+
+export enum AccountEventPattern {
+  DEPOSIT = 'account.deposit',
+}
