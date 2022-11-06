@@ -1,5 +1,5 @@
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { Body, Controller, Inject, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Req } from '@nestjs/common';
 import { ITransactionService } from '../service/transaction.service.interface';
 import { AccountMethod } from '../../../lib/decorators/account-method.decorator';
 import { Request } from 'express';
@@ -7,12 +7,20 @@ import { plainModelToClass } from '../../../lib/utils/helpers/entity.helper';
 import { TransactionDto } from '../../../lib/dto/models/transaction.dto';
 import { TransactionWithdrawDto } from '../dto/transaction.withdraw.dto';
 import { Account } from '../../account/service/account.entity';
+import { IdFieldDto } from '../../../lib/dto/id-field.dto';
 
 @ApiBearerAuth()
 @ApiTags('transaction')
 @Controller('transaction')
 export class TransactionSiteController {
   constructor(@Inject('ITransactionService') private readonly service: ITransactionService) {}
+
+  @Get(':id')
+  @AccountMethod({ response: { status: 201, type: TransactionDto } })
+  async get(@Param() dto: IdFieldDto): Promise<TransactionDto> {
+    const result = await this.service.findOne(dto);
+    return plainModelToClass(TransactionDto, result);
+  }
 
   @Post('withdraw')
   @AccountMethod({ response: { status: 201, type: TransactionDto } })

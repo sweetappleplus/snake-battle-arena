@@ -55,34 +55,39 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     // console.log('commission', commission);
     // console.log('currency', currency);
 
-    const encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission, currency).encodeABI();
-    // const block = await this.web3.eth.getBlock('latest');
-    // const gasLimit = Math.round(block.gasLimit / block.transactions.length);
-    // console.log('gasLimit', gasLimit);
-    const tx = {
-      // gas: gasLimit || 500000,
-      gas: 500000,
-      gasPrice: 15000000000,
-      to: contracts[SmartEventContractType.SNAKE_BATTLE],
-      // to: walletAddress,
-      data: encoded,
-    };
-
-    // console.log('tx', tx);
-
     let order;
+    let encoded;
 
-    // while (!order) {
-    //
-    // }
-    try {
-      const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
-      order = await this.web3.eth.sendSignedTransaction(signed.rawTransaction);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    } catch (e) {
-      // console.log('e', e);
+    while (!order) {
+      try {
+        if (currency) {
+          encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission, currency).encodeABI();
+        } else {
+          encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission).encodeABI();
+        }
+
+        // console.log('encoded', encoded);
+        // const block = await this.web3.eth.getBlock('latest');
+        // const gasLimit = Math.round(block.gasLimit / block.transactions.length);
+        // console.log('gasLimit', gasLimit);
+        const tx = {
+          // gas: gasLimit || 500000,
+          gas: 500000,
+          gasPrice: 15000000000,
+          to: contracts[SmartEventContractType.SNAKE_BATTLE],
+          // to: walletAddress,
+          data: encoded,
+        };
+
+        // console.log('tx', tx);
+
+        const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
+        order = await this.web3.eth.sendSignedTransaction(signed.rawTransaction);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      } catch (e) {
+        // console.log('e', e);
+      }
     }
-
     return order;
   }
 
