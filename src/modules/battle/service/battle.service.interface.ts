@@ -6,6 +6,8 @@ import { Currency } from '../../../lib/enums/common.enums';
 export interface IBattleService {
   find?(data: IBattleEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattle>>;
 
+  findCommission(data: IBattleFindCommission): Promise<number>;
+
   findOne(findData: IBattleEntityQuery): Promise<IBattle>;
 
   updateOne(findDate: IBattleEntityQuery, data: IBAttleUpdate): Promise<IBattle>;
@@ -41,4 +43,9 @@ export interface IAutoBattleCreate extends Pick<IBattleBase, 'currency'> {
 export interface IBattleCreateFromList {
   id: string;
   account: IAccount;
+}
+
+export interface IBattleFindCommission {
+  account: string;
+  currency: Currency;
 }

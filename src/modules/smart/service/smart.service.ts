@@ -11,7 +11,7 @@ import { Repository } from 'typeorm';
 import _ from 'lodash';
 import { ConfigService } from '@nestjs/config';
 import stringify from 'json-stringify-pretty-compact';
-import { SmartEventType } from '../../../lib/enums/models/smart-event.enums';
+import { SmartEventContractType, SmartEventType } from '../../../lib/enums/models/smart-event.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 
 @Injectable()
@@ -33,55 +33,64 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   }
 
   async withdraw(data: ISmartWithdraw) {
-    data;
-    //   const { recipient, amountRecipient, recipientCommision, amountCommision, currency: curr } = data;
+    const ownerAddress = this.configService.get('web3.wallet.address');
+    const ownerPrivateKey = this.configService.get('web3.wallet.privateKey');
+
+    const contracts = this.configService.get('web3.contracts');
+    const abis = this.configService.get('web3.ABIs');
+
+    const contract = new this.web3.eth.Contract(
+      abis[SmartEventContractType.SNAKE_BATTLE],
+      contracts[SmartEventContractType.SNAKE_BATTLE],
+      {
+        from: this.web3.eth.defaultAccount,
+      },
+    );
+
+    const { walletAddress, amount, commission, currency } = data;
+
+    // console.log('walletAddress', walletAddress);
+    // console.log('amount', amount);
+    // console.log('ownerAddress', ownerAddress);
+    // console.log('commission', commission);
+    // console.log('currency', currency);
     //
-    //   const contracts = this.configService.get('web3.contracts');
-    //   const abis = this.configService.get('web3.ABIs');
-    //
-    //   const contract = new this.web3.eth.Contract(
-    //     abis[SmartEventContractType.SNAKE_BATTLE],
-    //     contracts[SmartEventContractType.SNAKE_BATTLE],
-    //     {
-    //       from: this.web3.eth.defaultAccount,
-    //     },
-    //   );
-    //
-    //   const params = {
-    //     walletAddress: recipient,
-    //     amount: amountRecipient,
-    //     owner: recipientCommision,
-    //     commission: amountCommision,
-    //     currency: curr,
-    //   };
-    //
-    //   // const { walletAddress, amount, owner, commission, currency } = params;
-    //
-    //   // console.log('params', params);
-    //   try {
-    //     // const encoded = contract.methods.createOrder(walletAddress, amount, owner, commission, currency).encodeABI();
-    //     // var block = await this.web3.eth.getBlock('latest');
-    //     // var gasLimit = Math.round(block.gasLimit / block.transactions.length) || 500000;
-    //     // var tx = {
-    //     //   gas: gasLimit || 500000,
-    //     //   to: walletAddress,
-    //     //   data: encoded,
-    //     // };
-    //     // this.web3.eth.accounts
-    //     //   .signTransaction(tx, '1e53161b7fa0931fa854a8efa1f9da7a39bd9e543d6d5215e5315eae60e290ad')
-    //     //   .then((signed) => {
-    //     //     // this.web3.eth.sendSignedTransaction(signed.rawTransaction).on('receipt', console.log);
-    //     //   });
-    //     // await this.web3.eth.accounts.wallet.add('1e53161b7fa0931fa854a8efa1f9da7a39bd9e543d6d5215e5315eae60e290ad');
-    //     // const res = await contract.methods.createOrder(walletAddress, amount, owner, commission, currency).send({
-    //     //   from: '0x4A8D14fDda66D0aAB32cFe25f29e00a97Ab89b94',
-    //     //   gas: 500000,
-    //     // });
-    //     // console.log('res', res);
-    //     // return res;
-    //   } catch (e) {
-    //     // console.log('e', e);
-    //   }
+    let order;
+    let encoded;
+
+    while (!order) {
+      try {
+        if (currency) {
+          encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission, currency).encodeABI();
+        } else {
+          encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission).encodeABI();
+        }
+
+        // console.log('encoded', encoded);
+        // const block = await this.web3.eth.getBlock('latest');
+        // const gasLimit = Math.round(block.gasLimit / block.transactions.length);
+        // console.log('gasLimit', gasLimit);
+        const tx = {
+          // gas: gasLimit || 500000,
+          gas: 500000,
+          gasPrice: 15000000000,
+          to: contracts[SmartEventContractType.SNAKE_BATTLE],
+          // to: walletAddress,
+          data: encoded,
+        };
+
+        // console.log('tx', tx);
+
+        const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
+        // console.log('signed', signed);
+        order = await this.web3.eth.sendSignedTransaction(signed.rawTransaction);
+        // console.log('order', order);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      } catch (e) {
+        // console.log('e', e);
+      }
+    }
+    return order;
   }
 
   private async listenEvents() {
@@ -89,16 +98,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     const abis = this.configService.get('web3.ABIs');
 
     await this.connectWeb3();
-
-    const res = await this.web3.eth.accounts.privateKeyToAccount(
-      '1e53161b7fa0931fa854a8efa1f9da7a39bd9e543d6d5215e5315eae60e290ad',
-    );
-    // console.log('res', res);
-
-    // const wall = await this.web3.eth.accounts.wallet.add(res);
-    // console.log('wall', wall);
-
-    this.web3.eth.defaultAccount = res.address;
 
     let fromBlock = await this.initFromBlock();
     let toBlock = fromBlock;
@@ -112,12 +111,15 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
         }
 
         if (fromBlock !== toBlock && fromBlock < toBlock) {
+          // console.log('fromBlock', fromBlock);
+          // console.log('toBlock', toBlock);
           await Promise.all(
             _.map(_.keys(contracts), async (name) => {
               const contract = new this.web3.eth.Contract(abis[name], contracts[name]);
               const smarts = await contract.getPastEvents('AllEvents', { fromBlock, toBlock });
               if (smarts?.length) {
                 for (const smart of smarts) {
+                  // console.log('smart', smart);
                   if (_.includes(_.values(SmartEventType), smart.event)) {
                     this.client.emit(SmartStatsEventPattern.NEW, smart).toPromise();
                   }

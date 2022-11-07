@@ -5,3 +5,11 @@ export enum TransactionType {
   REWARD = 'reward',
   REFUND = 'refund',
 }
+
+export enum TransactionStatusType {
+  AWAIT = 'await',
+  INIT = 'init',
+  CREATED = 'created',
+  SUCCESS = 'success',
+  CANCELED = 'canceled',
+}

@@ -4,7 +4,7 @@ import { CatcherMessagePattern } from '../../../lib/decorators/catcher-message-p
 import { BattlePattern } from '../../../lib/enums/models/battle.enums';
 import { BattleUpdateRPCDto } from '../dto/battle.update.dto';
 import { IBattle } from '../../../lib/interfaces/models/battle.interface';
-import { BattleRPCQueryDto } from '../dto/battle.query.dto';
+import { BattleFindCommission, BattleRPCQueryDto } from '../dto/battle.query.dto';
 
 @Controller()
 export class BattleRpcController {
@@ -18,5 +18,10 @@ export class BattleRpcController {
   @CatcherMessagePattern(BattlePattern.FIND_ONE)
   findOne({ query }: BattleRPCQueryDto): Promise<IBattle | undefined> {
     return this.service.findOne(query);
+  }
+
+  @CatcherMessagePattern(BattlePattern.FIND_COMMISSION)
+  findMany(dto: BattleFindCommission): Promise<number> {
+    return this.service.findCommission(dto);
   }
 }

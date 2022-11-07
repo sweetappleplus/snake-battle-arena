@@ -3,7 +3,7 @@ import { ApiProperty, IntersectionType } from '@nestjs/swagger';
 import { BaseDto } from '../base.dto';
 import { ITransaction, ITransactionBase } from '../../interfaces/models/transaction.interface';
 import { Currency } from '../../enums/common.enums';
-import { TransactionType } from '../../enums/transaction.enums';
+import { TransactionStatusType, TransactionType } from '../../enums/transaction.enums';
 import { AccountDto } from './account.dto';
 import { Type } from 'class-transformer';
 
@@ -37,6 +37,11 @@ export class TransactionBaseDto implements ITransactionBase {
   @IsNotEmpty()
   @IsEnum(TransactionType)
   type: TransactionType;
+
+  @ApiProperty({ enum: TransactionStatusType, enumName: 'TransactionStatusType', required: false })
+  @IsOptional()
+  @IsEnum(TransactionStatusType)
+  status?: TransactionStatusType;
 }
 
 export class TransactionDto extends IntersectionType(BaseDto, TransactionBaseDto) implements ITransaction {}
