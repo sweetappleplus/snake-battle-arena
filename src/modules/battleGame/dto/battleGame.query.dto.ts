@@ -10,7 +10,6 @@ import { StringToBoolean } from '../../../lib/utils/transform.utils';
 
 export class BattleGameQueryDto extends IdFieldQueryDto implements IBattleGameEntityQuery {
   @ApiProperty({ required: false })
-  @StringToBoolean()
   @IsOptional()
   @IsString()
   battle?: string;
