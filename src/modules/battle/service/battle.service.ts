@@ -41,6 +41,27 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     return super.find(query, {});
   }
 
+  async getById(dto, account) {
+    let { docs: battleGames } = await this.client
+      .send(BattleGamePattern.FIND_WITH_PAGINATE, {
+        battle: dto.id,
+        include: ['account'],
+      })
+      .toPromise();
+
+    const isIssetAccountGame = _.some(battleGames, (game: any) => game.account.id === account.id);
+    if (!isIssetAccountGame) {
+      throw new BadRequestException('not found battle');
+    }
+
+    const battle = await super.findOne(dto);
+
+    return {
+      ...battle,
+      battleGames,
+    };
+  }
+
   async manyBattles(data: IBattleListEntityQuery, account: IAccount) {
     const { docs: accountBattleGames } = await this.client
       .send(BattleGamePattern.FIND_WITH_PAGINATE, {

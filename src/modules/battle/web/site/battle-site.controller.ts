@@ -9,6 +9,7 @@ import { Account } from '../../../account/service/account.entity';
 import { BattleAutoCreateDto } from '../../dto/battle.auto-create.dto';
 import { BattleListCreateDto } from '../../dto/battle.list-create.dto';
 import { AccountMethod } from '../../../../lib/decorators/account-method.decorator';
+import { IdFieldDto } from '../../../../lib/dto/id-field.dto';
 
 @ApiBearerAuth()
 @ApiTags('battle')
@@ -27,6 +28,13 @@ export class BattleSiteController {
   @AccountMethod({ response: { status: 201, type: BattleDto } })
   async many(@Req() req: Request, @Query() dto: BattleListDto): Promise<BattleDto> {
     const result = await this.service.manyBattles({ ...dto }, req.account as Account);
+    return plainModelToClass(BattleDto, result);
+  }
+
+  @Get(':id')
+  @AccountMethod({ response: { status: 201, type: BattleDto } })
+  async getById(@Req() req: Request, @Param() dto: IdFieldDto): Promise<BattleDto> {
+    const result = await this.service.getById(dto, req.account as Account);
     return plainModelToClass(BattleDto, result);
   }
 

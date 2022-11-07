@@ -10,6 +10,8 @@ export interface IBattleService {
 
   findOne(findData: IBattleEntityQuery): Promise<IBattle>;
 
+  getById(find, account): Promise<any>;
+
   updateOne(findDate: IBattleEntityQuery, data: IBAttleUpdate): Promise<IBattle>;
 
   listBattles?(data: IBattleListEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattle>>;
