@@ -58,6 +58,10 @@ export const config = () => ({
       address: process.env.WALLET_ADDRESS_ADMIN,
       privateKey: process.env.PRIVATE_KEY_ADMIN,
     },
+    tokens: {
+      busd: process.env.BUSD_TOKEN,
+      snk: process.env.SNK_TOKEN,
+    },
     urls: _.split(process.env.SMART_EVENT_URLS, ','),
     contracts: {
       [SmartEventContractType.SNAKE_BATTLE]: '0x65659cF2958b8872129450171B02af277c82f640',

@@ -23,12 +23,12 @@ import { In, Repository } from 'typeorm';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { BaseService } from 'lib/services/base/base.service';
 import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
-import { getTokenFromContract } from '../../../lib/utils/helpers/smart.helper';
-import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AccountService extends BaseService<IAccount, Account> implements IAccountService {
   constructor(
+    private readonly configService: ConfigService,
     @Inject(ACCOUNT_CLIENT) protected client: ClientProxy,
     @InjectRepository(Account) protected repository: Repository<Account>,
   ) {
@@ -124,17 +124,25 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
 
   async depositBalance(data: ISmartEvent) {
     let account: IAccount = await this.repository.findOne({ walletAddress: data.returnValues.sender });
-    const currency = getTokenFromContract(data.returnValues.currency);
+    const tokens = this.configService.get('web3.tokens');
+    let currency = _.findKey(tokens, (contract: string) => contract === data.returnValues.currency);
+
+    if (!currency) currency = 'bnb';
 
     if (account) {
-      return super.updateOne(
-        {
-          walletAddress: data.returnValues.sender,
-        },
-        {
-          [currency]: BigInt(account[currency]) + BigInt(data.returnValues.amount),
-        },
-      );
+      try {
+        return super.updateOne(
+          {
+            walletAddress: data.returnValues.sender,
+          },
+          {
+            [currency]: BigInt(account[currency]) + BigInt(data.returnValues.amount),
+          },
+        );
+      } catch (e) {
+        // console.log('e', e);
+        // throw new Error('asd');
+      }
     } else {
       const count = await this.repository.count();
       return super.create({
@@ -143,22 +151,6 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
         [currency]: BigInt(data.returnValues.amount),
       });
     }
-  }
-
-  async withdrawBalance(account: IAccount) {
-    await this.client
-      .send(SmartStatsEventPattern.WITHDRAW_BALANCE, {
-        recipient: account.walletAddress,
-        amountRecipient: '100000000000000000000',
-        // amountRecipient: 4,
-        recipientCommision: '0x4A8D14fDda66D0aAB32cFe25f29e00a97Ab89b94',
-        // amountCommision: Number(20000000000000000 * 0.2),
-        amountCommision: '0',
-        currency: '0x53a38d12b84a7413eda4b1206a7a28b59aed9850',
-      })
-      .toPromise();
-
-    // console.log('res 123', res);
   }
 
   protected async makeQuery(findData: IAccountEntityQuery) {

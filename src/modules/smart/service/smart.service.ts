@@ -54,7 +54,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     // console.log('ownerAddress', ownerAddress);
     // console.log('commission', commission);
     // console.log('currency', currency);
-
+    //
     let order;
     let encoded;
 
@@ -82,7 +82,9 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
         // console.log('tx', tx);
 
         const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
+        // console.log('signed', signed);
         order = await this.web3.eth.sendSignedTransaction(signed.rawTransaction);
+        // console.log('order', order);
         await new Promise((resolve) => setTimeout(resolve, 1000));
       } catch (e) {
         // console.log('e', e);

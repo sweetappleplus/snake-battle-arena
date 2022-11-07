@@ -20,8 +20,8 @@ export class Transaction extends BaseEntity implements ITransaction {
       from: (value) => value * 1e18,
     },
     type: 'decimal',
-    precision: 18,
-    scale: 15,
+    precision: 10,
+    scale: 5,
     default: 0,
   })
   amount: number;
@@ -32,8 +32,8 @@ export class Transaction extends BaseEntity implements ITransaction {
       from: (value) => value * 1e18,
     },
     type: 'decimal',
-    precision: 18,
-    scale: 15,
+    precision: 10,
+    scale: 5,
     default: 0,
   })
   commission?: number;

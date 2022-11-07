@@ -9,15 +9,17 @@ import { TRANSACTION_CLIENT } from '../transaction.constants';
 import { ITransactionCreate, ITransactionService, ITransactionWithdraw } from './transaction.service.interface';
 import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
 import { TransactionStatusType, TransactionType } from '../../../lib/enums/transaction.enums';
-import { getContractByToken, getTokenFromContract } from '../../../lib/utils/helpers/smart.helper';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
 import { BattlePattern } from '../../../lib/enums/models/battle.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
+import * as _ from 'lodash';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class TransactionService extends BaseService<ITransaction, Transaction> implements ITransactionService {
   constructor(
+    private readonly configService: ConfigService,
     @Inject(TRANSACTION_CLIENT) protected client: ClientProxy,
     @InjectRepository(Transaction) protected repository: Repository<Transaction>,
   ) {
@@ -29,11 +31,16 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
   }
 
   depositBalance(data: ISmartEvent, account: IAccount) {
+    const tokens = this.configService.get('web3.tokens');
+    let currency = _.findKey(tokens, (contract: string) => contract === data.returnValues.currency);
+
+    if (!currency) currency = 'bnb';
+
     return super.create({
       operation: data.transactionHash,
       account: account.id,
       amount: BigInt(data.returnValues.amount),
-      currency: getTokenFromContract(data.returnValues.currency),
+      currency,
       type: TransactionType.REPLENISH,
     });
   }
@@ -85,9 +92,9 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       })
       .toPromise();
 
-    // console.log('commission', commission);
+    const tokens = this.configService.get('web3.tokens');
 
-    const currency = getContractByToken(data.currency);
+    const currency = tokens[data.currency];
 
     const order = await this.client
       .send(SmartStatsEventPattern.WITHDRAW_BALANCE, {
