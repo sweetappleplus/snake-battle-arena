@@ -192,13 +192,13 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
     const battle = await super.findOne({ id: data.id, open: true });
 
-    const battleGame = await this.client
+    const battleGame: any = await this.client
       .send(BattleGamePattern.FIND_ONE, {
         query: { battle: battle.id },
       })
       .toPromise();
 
-    if (battleGame) {
+    if (battleGame && battleGame.account === data.account.id) {
       throw new BadRequestException('Game by this battle already exists');
     }
 
