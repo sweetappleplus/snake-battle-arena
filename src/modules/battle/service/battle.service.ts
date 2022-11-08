@@ -133,7 +133,8 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
       conditionGame = _.find(
         battleGames,
-        (game) => account.rating > game.rating - 200 && account.rating < game.rating + 200,
+        (game: any) =>
+          account.rating > game.rating - 200 && account.rating < game.rating + 200 && game.account.id !== account.id,
       );
     }
 
