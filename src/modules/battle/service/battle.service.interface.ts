@@ -18,6 +18,8 @@ export interface IBattleService {
 
   manyBattles(data: IBattleListEntityQuery, options: IPaginateOptions, account: IAccount): Promise<any>;
 
+  myBattles(data: IBattleListEntityQuery, account: IAccount): Promise<any>;
+
   count?(data: IBattleEntityQuery): Promise<ICountResult>;
 
   createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle>;

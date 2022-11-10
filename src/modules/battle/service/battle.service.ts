@@ -13,7 +13,7 @@ import {
 import { BATTLE_CLIENT } from '../battle.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, LessThanOrEqual, Not, Repository } from 'typeorm';
+import { In, JoinOptions, LessThanOrEqual, Not, Repository } from 'typeorm';
 import * as _ from 'lodash';
 import { BattleGamePattern } from '../../../lib/enums/models/battleGame.enums';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
@@ -24,6 +24,7 @@ import { TransactionType } from '../../../lib/enums/transaction.enums';
 import { convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
 import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
+import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 
 @Injectable()
 export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
@@ -70,7 +71,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         ...data,
         notCreator: account.id,
       },
-      options,
+      { ...options, include: ['creator', 'battleGames'] },
     );
 
     const battles = [];
@@ -78,16 +79,67 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       const battleGames = await this.client
         .send(BattleGamePattern.FIND_MANY, {
           battle: battle.id,
+          relations: ['account'],
         })
         .toPromise();
 
       battles.push({
         ...battle,
-        battleGames,
+        creator: _.pick(battle.creator, ['id', 'nickname']),
+        battleGames: _.map(battleGames, (game) => {
+          return {
+            ...game,
+            account: _.pick(game.account, ['id', 'nickname']),
+          };
+        }),
       });
     }
 
     return { ...battlesPaginate, docs: battles };
+  }
+
+  async myBattles(data: IBattleListEntityQuery, account: IAccount) {
+    const accountBattleGames = await this.client
+      .send(BattleGamePattern.FIND_MANY, {
+        account: account.id,
+        relations: ['battle'],
+      })
+      .toPromise();
+
+    const battleIds: string[] = _.map(accountBattleGames, (battleGame: any) => battleGame.battle.id);
+    const allBattleGames = await this.client
+      .send(BattleGamePattern.FIND_MANY, {
+        battles: battleIds,
+        relations: ['battle', 'account'],
+      })
+      .toPromise();
+
+    const allBattles = await this.repository.find({
+      where: {
+        id: In<string>(battleIds) as any,
+      },
+      join: {
+        alias: 'battle',
+        leftJoinAndSelect: { creator: 'battle.creator' },
+      },
+    });
+
+    const battles = _.map(allBattles, (battle: any) => {
+      const battleGames = _.filter(allBattleGames, (game) => game.battle.id === battle.id);
+
+      return {
+        ...battle,
+        creator: _.pick(battle.creator, ['id', 'nickname']),
+        battleGames: _.map(battleGames, (game) => {
+          return {
+            ..._.omit(game, 'battle'),
+            account: _.pick(game.account, ['id', 'nickname']),
+          };
+        }),
+      };
+    });
+
+    return battles;
   }
 
   async createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle> {
@@ -308,5 +360,18 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     }
 
     return query;
+  }
+
+  protected makeJoin(options?: IBaseServiceOptions) {
+    if (!options?.include) {
+      return;
+    }
+
+    const join: JoinOptions = { alias: 'battle' };
+    if (_.some(options.include, (value) => value === 'creator')) {
+      join.leftJoinAndSelect = { ...(join.leftJoinAndSelect || {}), creator: 'battle.creator' };
+    }
+
+    return join;
   }
 }

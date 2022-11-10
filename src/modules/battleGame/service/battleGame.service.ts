@@ -122,8 +122,9 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     return super.create(data);
   }
 
-  findMany(findData: IBattleGameEntityQuery): Promise<IBattleGame[]> {
-    return this.repository.find(findData);
+  async findMany(findData: IBattleGameEntityQuery): Promise<IBattleGame[]> {
+    const query = await this.makeQuery(findData);
+    return this.repository.find(query);
   }
 
   async start(data: IBattleGameStart): Promise<IBattleGame> {
