@@ -5,7 +5,6 @@ import { Request } from 'express';
 import { plainModelToClass, queryPaginateParser } from 'lib/utils/helpers/entity.helper';
 import { IBattleService } from '../../service/battle.service.interface';
 import { BattleDto } from '../../../../lib/dto/models/battle.dto';
-import { BattleListDto } from '../../dto/battle.list.dto';
 import { Account } from '../../../account/service/account.entity';
 import { BattleAutoCreateDto } from '../../dto/battle.auto-create.dto';
 import { BattleListCreateDto } from '../../dto/battle.list-create.dto';
@@ -19,12 +18,12 @@ import { BattlePaginateDto, BattleQueryDto } from '../../dto/battle.query.dto';
 export class BattleSiteController {
   constructor(@Inject('IBattleService') private readonly service: IBattleService) {}
 
-  @Get('list')
-  @AccountMethod({ response: { status: 201, type: BattleDto } })
-  async list(@Req() req: Request, @Query() dto: BattleListDto): Promise<BattleDto> {
-    const result = await this.service.listBattles({ ...dto });
-    return plainModelToClass(BattleDto, result);
-  }
+  // @Get('list')
+  // @AccountMethod({ response: { status: 201, type: BattleDto } })
+  // async list(@Req() req: Request, @Query() dto: BattleListDto): Promise<BattleDto> {
+  //   const result = await this.service.listBattles({ ...dto });
+  //   return plainModelToClass(BattleDto, result);
+  // }
 
   @Get('')
   @AccountMethod({ response: { status: 201, type: BattleDto } })

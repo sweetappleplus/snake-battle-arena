@@ -12,6 +12,7 @@ import { StringToBoolean } from '../../../lib/utils/transform.utils';
 export class BattleQueryDto extends IntersectionType(IdFieldQueryDto, IdsFieldQueryDto) implements IBattleEntityQuery {
   @ApiProperty({ required: false })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   amount: number;
 

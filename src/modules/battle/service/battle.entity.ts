@@ -26,7 +26,7 @@ export class Battle extends BaseEntity implements IBattle {
       from: (value) => value * 1e18,
     },
     type: 'decimal',
-    precision: 10,
+    precision: 12,
     scale: 5,
     default: 0,
   })
