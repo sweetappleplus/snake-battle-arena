@@ -30,4 +30,9 @@ export class BattleGameRpcController {
     const { model, paginate } = queryPaginateParser(dto, BattleGameQueryDto);
     return this.service.find(model, paginate);
   }
+
+  @CatcherMessagePattern(BattleGamePattern.FIND_MANY)
+  findMany(dto: BattleGameQueryDto) {
+    return this.service.findMany(dto);
+  }
 }

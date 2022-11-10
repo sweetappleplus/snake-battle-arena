@@ -2,11 +2,36 @@ import { ApiProperty, IntersectionType } from '@nestjs/swagger';
 import { IdFieldQueryDto } from '../../../lib/dto/id-field.query.dto';
 import { IdsFieldQueryDto } from '../../../lib/dto/ids-field.query.dto';
 import { IBattleEntityQuery, IBattleFindCommission } from '../service/battle.service.interface';
-import { IsEnum, IsNotEmpty, IsString, ValidateNested } from 'class-validator';
+import { IsBoolean, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { Currency } from '../../../lib/enums/common.enums';
+import { PaginateDto } from '../../../lib/dto/paginate.dto';
+import { IPaginateOptions } from '../../../lib/interfaces/paginate.interface';
+import { StringToBoolean } from '../../../lib/utils/transform.utils';
 
-export class BattleQueryDto extends IntersectionType(IdFieldQueryDto, IdsFieldQueryDto) implements IBattleEntityQuery {}
+export class BattleQueryDto extends IntersectionType(IdFieldQueryDto, IdsFieldQueryDto) implements IBattleEntityQuery {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsNumber()
+  amount: number;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  lessAmount: number;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @StringToBoolean()
+  @IsBoolean()
+  open: boolean;
+
+  @ApiProperty({ required: false, enum: Currency, enumName: 'Currency' })
+  @IsOptional()
+  @IsEnum(Currency)
+  currency: Currency;
+}
 
 export class BattleRPCQueryDto {
   @ValidateNested()
@@ -25,3 +50,7 @@ export class BattleFindCommission implements IBattleFindCommission {
   @IsEnum(Currency)
   currency: Currency;
 }
+
+export class BattlePaginateDto
+  extends IntersectionType(BattleQueryDto, PaginateDto)
+  implements IBattleEntityQuery, IPaginateOptions {}

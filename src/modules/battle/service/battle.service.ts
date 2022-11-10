@@ -5,6 +5,7 @@ import { Battle } from './battle.entity';
 import {
   IAutoBattleCreate,
   IBattleCreateFromList,
+  IBattleEntityQuery,
   IBattleFindCommission,
   IBattleListEntityQuery,
   IBattleService,
@@ -12,16 +13,17 @@ import {
 import { BATTLE_CLIENT } from '../battle.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, LessThanOrEqual, Not, Repository } from 'typeorm';
 import * as _ from 'lodash';
 import { BattleGamePattern } from '../../../lib/enums/models/battleGame.enums';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
-import { IPaginateResult } from '../../../lib/interfaces/paginate.interface';
+import { IPaginateOptions, IPaginateResult } from '../../../lib/interfaces/paginate.interface';
 import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
 import { TransactionType } from '../../../lib/enums/transaction.enums';
 import { convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
 import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
+import { FindConditions } from 'typeorm/find-options/FindConditions';
 
 @Injectable()
 export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
@@ -62,36 +64,30 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     };
   }
 
-  async manyBattles(data: IBattleListEntityQuery, account: IAccount) {
-    const { docs: accountBattleGames } = await this.client
-      .send(BattleGamePattern.FIND_WITH_PAGINATE, {
-        account: account.id,
-        include: ['account', 'battle'],
-      })
-      .toPromise();
+  async manyBattles(data: IBattleListEntityQuery, options: IPaginateOptions, account: IAccount) {
+    const battlesPaginate = await super.find(
+      {
+        ...data,
+        notCreator: account.id,
+      },
+      options,
+    );
 
-    const battleIds: string[] = _.map(accountBattleGames, (battleGame: any) => battleGame.battle.id);
-    const { docs: allBattleGames } = await this.client
-      .send(BattleGamePattern.FIND_WITH_PAGINATE, {
-        battles: battleIds,
-        include: ['account', 'battle'],
-      })
-      .toPromise();
+    const battles = [];
+    for (const battle of battlesPaginate.docs) {
+      const battleGames = await this.client
+        .send(BattleGamePattern.FIND_MANY, {
+          battle: battle.id,
+        })
+        .toPromise();
 
-    const battles = _.map(battleIds, (id: string) => {
-      const battles: any[] = _.filter(allBattleGames, (battleGame) => (battleGame.battle.id = id));
-      const battle = battles[0].battle;
-      const battleGames = _.map(battles, (battle) => {
-        return _.omit(battle, ['battle']);
-      });
-
-      return {
+      battles.push({
         ...battle,
         battleGames,
-      };
-    });
+      });
+    }
 
-    return battles;
+    return { ...battlesPaginate, docs: battles };
   }
 
   async createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle> {
@@ -294,5 +290,23 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     }
 
     return 0;
+  }
+
+  protected async makeQuery(findData: IBattleEntityQuery) {
+    const query: FindConditions<Battle> = _.omit(findData, ['ids', 'lessAmount', 'notCreator']);
+
+    if (findData.ids) {
+      query.id = In<string>(findData.ids) as any;
+    }
+
+    if (findData.lessAmount) {
+      query.amount = LessThanOrEqual<number>(findData.lessAmount / 1e18) as any;
+    }
+
+    if (findData.notCreator) {
+      query.creator = Not<string>(findData.notCreator) as any;
+    }
+
+    return query;
   }
 }

@@ -12,7 +12,16 @@ export class Battle extends BaseEntity implements IBattle {
 
   @Column({
     transformer: {
-      to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
+      to: (value: any) => {
+        if (value) {
+          if (_.isObject(value)) {
+            return value;
+          }
+          return Number(value) / 1e18;
+        }
+
+        return 0;
+      },
       from: (value) => value * 1e18,
     },
     type: 'decimal',

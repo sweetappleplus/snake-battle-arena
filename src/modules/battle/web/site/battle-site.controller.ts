@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
-import { plainModelToClass } from 'lib/utils/helpers/entity.helper';
+import { plainModelToClass, queryPaginateParser } from 'lib/utils/helpers/entity.helper';
 import { IBattleService } from '../../service/battle.service.interface';
 import { BattleDto } from '../../../../lib/dto/models/battle.dto';
 import { BattleListDto } from '../../dto/battle.list.dto';
@@ -10,6 +10,7 @@ import { BattleAutoCreateDto } from '../../dto/battle.auto-create.dto';
 import { BattleListCreateDto } from '../../dto/battle.list-create.dto';
 import { AccountMethod } from '../../../../lib/decorators/account-method.decorator';
 import { IdFieldDto } from '../../../../lib/dto/id-field.dto';
+import { BattlePaginateDto, BattleQueryDto } from '../../dto/battle.query.dto';
 
 @ApiBearerAuth()
 @ApiTags('battle')
@@ -26,8 +27,9 @@ export class BattleSiteController {
 
   @Get('')
   @AccountMethod({ response: { status: 201, type: BattleDto } })
-  async many(@Req() req: Request, @Query() dto: BattleListDto): Promise<BattleDto> {
-    const result = await this.service.manyBattles({ ...dto }, req.account as Account);
+  async many(@Req() req: Request, @Query() dto: BattlePaginateDto): Promise<BattleDto> {
+    const { model, paginate } = queryPaginateParser(dto, BattleQueryDto);
+    const result = await this.service.manyBattles(model, paginate, req.account as Account);
     return plainModelToClass(BattleDto, result);
   }
 
