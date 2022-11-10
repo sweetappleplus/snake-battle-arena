@@ -6,7 +6,7 @@ import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface
 
 @Entity()
 export class BattleGame extends BaseEntity implements IBattleGame {
-  @ManyToOne('Battle', 'battleGames', { primary: true })
+  @ManyToOne('Battle')
   battle: string | IBattle;
 
   @ManyToOne('Account')

@@ -1,10 +1,9 @@
-import { Column, Entity, ManyToOne, OneToMany } from 'typeorm';
+import { Column, Entity, ManyToOne } from 'typeorm';
 import { BaseEntity } from 'lib/services/base/base.entity';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
 import _ from 'lodash';
 import { Currency } from '../../../lib/enums/common.enums';
 import { IBattle } from '../../../lib/interfaces/models/battle.interface';
-import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
 
 @Entity()
 export class Battle extends BaseEntity implements IBattle {
@@ -53,6 +52,6 @@ export class Battle extends BaseEntity implements IBattle {
   @Column({ nullable: true })
   commission?: boolean;
 
-  @OneToMany('BattleGame', 'battle')
-  battleGames?: IBattleGame[];
+  // @OneToMany('BattleGame', 'battle')
+  // battleGames?: IBattleGame[];
 }
