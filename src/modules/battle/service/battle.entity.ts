@@ -51,7 +51,4 @@ export class Battle extends BaseEntity implements IBattle {
 
   @Column({ nullable: true })
   commission?: boolean;
-
-  // @OneToMany('BattleGame', 'battle')
-  // battleGames?: IBattleGame[];
 }
