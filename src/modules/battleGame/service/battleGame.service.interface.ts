@@ -8,6 +8,8 @@ import { IBaseServiceOptions } from '../../../lib/services/base/base.service.int
 export interface IBattleGameService {
   find?(data: IBattleGameEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattleGame>>;
 
+  findMany(data: IBattleGameEntityQuery): Promise<IBattleGame[]>;
+
   findOne?(findData: IBattleGameEntityQuery, options?: IBaseServiceOptions): Promise<IBattleGame>;
 
   findByBattle(data: IBattleGameByBattleQuery);

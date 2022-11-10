@@ -16,7 +16,7 @@ export interface IBattleService {
 
   listBattles?(data: IBattleListEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattle>>;
 
-  manyBattles(data: IBattleListEntityQuery, account: IAccount): Promise<any>;
+  manyBattles(data: IBattleListEntityQuery, options: IPaginateOptions, account: IAccount): Promise<any>;
 
   count?(data: IBattleEntityQuery): Promise<ICountResult>;
 
@@ -28,6 +28,8 @@ export interface IBattleService {
 export interface IBattleEntityQuery extends Partial<IBattleBase> {
   id?: string;
   ids?: string[];
+  lessAmount?: number;
+  notCreator?: string;
 }
 
 export interface IBAttleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party' | 'winner' | 'players'>> {}
