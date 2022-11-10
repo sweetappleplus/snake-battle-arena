@@ -1,3 +1,4 @@
+import * as _ from 'lodash';
 import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -31,6 +32,14 @@ export class BattleSiteController {
     const { model, paginate } = queryPaginateParser(dto, BattleQueryDto);
     const result = await this.service.manyBattles(model, paginate, req.account as Account);
     return plainModelToClass(BattleDto, result);
+  }
+
+  @Get('my')
+  @AccountMethod({ response: { status: 201, type: BattleDto } })
+  async myBattles(@Req() req: Request, @Query() dto: BattleQueryDto): Promise<BattleDto[]> {
+    const result = await this.service.myBattles(dto, req.account as Account);
+    return _.map(result, (doc) => plainModelToClass(BattleDto, doc));
+    // return plainModelToClass(BattleDto, result);
   }
 
   @Get(':id')
