@@ -31,8 +31,8 @@ export class Account extends BaseEntity implements IAccount {
       from: (value) => value * 1e18,
     },
     type: 'decimal',
-    precision: 10,
-    scale: 5,
+    precision: 18,
+    scale: 9,
     default: 0,
   })
   snk: number;
@@ -43,8 +43,8 @@ export class Account extends BaseEntity implements IAccount {
       from: (value) => value * 1e18,
     },
     type: 'decimal',
-    precision: 10,
-    scale: 5,
+    precision: 18,
+    scale: 9,
     default: 0,
   })
   esnk: number;
@@ -81,7 +81,7 @@ export class Account extends BaseEntity implements IAccount {
       from: (value) => value * 1e18,
     },
     type: 'decimal',
-    precision: 10,
+    precision: 12,
     scale: 5,
     default: 0,
   })
@@ -95,7 +95,7 @@ export class Account extends BaseEntity implements IAccount {
       from: (value) => value * 1e18,
     },
     type: 'decimal',
-    precision: 10,
+    precision: 12,
     scale: 5,
     default: 0,
   })
