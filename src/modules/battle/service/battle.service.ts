@@ -40,34 +40,6 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   }
 
   async getById(dto, account) {
-    const res = await this.repository.findOne(dto.id, {
-      join: {
-        alias: 'battle',
-        innerJoinAndSelect: {
-          battleGames: 'battle.battleGames',
-          creator: 'battle.creator',
-          account: 'battleGames.account',
-        },
-        leftJoinAndSelect: { winner: 'battle.winner' },
-      },
-      // select: { id: true },
-      // select: [
-      //   'id',
-      //   // 'battle.amount',
-      //   // 'battle.currency',
-      //   // 'battle.open',
-      //   // 'battle.createDate',
-      //   // 'battleGames',
-      //   // 'account.id',
-      //   // 'account.nickname',
-      //   // 'creator.id',
-      //   // 'creator.nickname',
-      //   // 'winner.id',
-      //   // 'winner.nickname',
-      // ],
-    });
-
-    return res;
     const whereSql = this.makeWhereSql(dto);
 
     const battle = await this.repository
