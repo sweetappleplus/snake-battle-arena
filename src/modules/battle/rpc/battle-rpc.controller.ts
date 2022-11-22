@@ -16,8 +16,8 @@ export class BattleRpcController {
   }
 
   @CatcherMessagePattern(BattlePattern.FIND_ONE)
-  findOne({ query }: BattleRPCQueryDto): Promise<IBattle | undefined> {
-    return this.service.findOne(query);
+  findOne({ query, options }: BattleRPCQueryDto): Promise<IBattle | undefined> {
+    return this.service.findOne(query, options);
   }
 
   @CatcherMessagePattern(BattlePattern.FIND_COMMISSION)

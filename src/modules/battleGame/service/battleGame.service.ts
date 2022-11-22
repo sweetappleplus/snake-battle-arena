@@ -28,12 +28,14 @@ import { TransactionType } from '../../../lib/enums/transaction.enums';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class BattleGameService extends BaseService<IBattleGame, BattleGame> implements IBattleGameService {
   constructor(
     @Inject(BATTLE_GAME_CLIENT) protected client: ClientProxy,
     @InjectRepository(BattleGame) protected repository: Repository<BattleGame>,
+    private readonly configService: ConfigService,
   ) {
     super();
   }
@@ -202,7 +204,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       throw new BadRequestException('game has been already finished');
     }
 
-    const battle: IBattle = await this.client
+    const battle: any = await this.client
       .send(BattlePattern.FIND_ONE, {
         query: { id: battleGame.battle.id },
       })
@@ -226,7 +228,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       }
     }
 
-    battleGame = await super.updateOne(
+    await super.updateOne(
       {
         id: battleGame.id,
       },
@@ -235,9 +237,6 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         finish: true,
         duration,
         rejection,
-      },
-      {
-        include: ['battle', 'account'],
       },
     );
 
@@ -251,10 +250,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     const updatedBattle: IBattle = await this.client
       .send(BattlePattern.UPDATE_ONE, {
         query: { id: battle.id },
-        update: {
-          open: battle.players === 0 && rejection === 0,
-          players: battle.players + 1,
-        },
+        update: { open: battle.players === 0, players: battle.players + 1 },
       })
       .toPromise();
 
@@ -329,23 +325,26 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
 
           await this.client
             .send(BattlePattern.UPDATE_ONE, {
-              query: { id: battleGame.battle.id },
+              query: { id: battle.id },
               update: { winner: winner.id },
             })
             .toPromise();
 
+          const commissionPercent = this.configService.get('game.commissionOnWinnings');
+
           const totalAmount = BigInt(battle.amount) * BigInt(battle.party);
           const accountBalance = BigInt(winner[battle.currency]);
-          const newBalance = accountBalance + (totalAmount / BigInt(100)) * BigInt(90);
-          const commission = totalAmount - (totalAmount / BigInt(100)) * BigInt(90);
+          const commission = (totalAmount / BigInt(100)) * BigInt(commissionPercent);
           const amount = totalAmount - commission;
+          const newBalance = accountBalance + amount;
+          const newEarnedBalance = BigInt(winner['e' + battle.currency]) + BigInt(amount);
 
           await this.client
             .send(AccountPattern.UPDATE_ONE, {
               query: { id: winner.id },
               update: {
                 [battle.currency]: Number(newBalance),
-                ['e' + battle.currency]: Number(amount),
+                ['e' + battle.currency]: Number(newEarnedBalance),
               },
             })
             .toPromise();

@@ -1,24 +1,27 @@
-import { IBattle, IBattleBase } from '../../../lib/interfaces/models/battle.interface';
+import { IBattle, IBattleBase, IBattleOwnerSite } from '../../../lib/interfaces/models/battle.interface';
 import { ICountResult, IPaginateOptions, IPaginateResult } from '../../../lib/interfaces/paginate.interface';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
 import { Currency } from '../../../lib/enums/common.enums';
+import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 
 export interface IBattleService {
   find?(data: IBattleEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattle>>;
 
   findCommission(data: IBattleFindCommission): Promise<number>;
 
-  findOne(findData: IBattleEntityQuery): Promise<IBattle>;
+  findOne(findData: IBattleEntityQuery, options?: IBaseServiceOptions): Promise<IBattle>;
 
   getById(find, account): Promise<any>;
 
   updateOne(findDate: IBattleEntityQuery, data: IBAttleUpdate): Promise<IBattle>;
 
-  listBattles?(data: IBattleListEntityQuery, options?: IPaginateOptions): Promise<IPaginateResult<IBattle>>;
+  ownerBattles(
+    data: IBattleListEntityQuery,
+    options: IPaginateOptions,
+    account: IAccount,
+  ): Promise<IPaginateResult<IBattleOwnerSite>>;
 
-  manyBattles(data: IBattleListEntityQuery, options: IPaginateOptions, account: IAccount): Promise<any>;
-
-  myBattles(data: IBattleListEntityQuery, account: IAccount): Promise<any>;
+  listBattles(data: IBattleListEntityQuery, options: IPaginateOptions): Promise<any>;
 
   count?(data: IBattleEntityQuery): Promise<ICountResult>;
 
@@ -30,15 +33,15 @@ export interface IBattleService {
 export interface IBattleEntityQuery extends Partial<IBattleBase> {
   id?: string;
   ids?: string[];
-  lessAmount?: number;
-  notCreator?: string;
 }
 
-export interface IBAttleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party' | 'winner' | 'players'>> {}
+export interface IBAttleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party' | 'players'>> {
+  winner: string;
+}
 
 export interface IBattleListEntityQuery {
   amount?: number;
-  open?: boolean;
+  // open?: boolean;
   currency?: Currency;
 }
 
