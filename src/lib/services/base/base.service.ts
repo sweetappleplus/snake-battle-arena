@@ -1,8 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import * as _ from 'lodash';
 import { IPaginateOptions } from 'lib/interfaces/paginate.interface';
-import { In, JoinOptions, Repository } from 'typeorm';
-import { FindConditions } from 'typeorm/find-options/FindConditions';
+import { FindOptionsWhere, In, JoinOptions, Repository } from 'typeorm';
 import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
 import { BaseEntity } from './base.entity';
 import { IIdsFieldQuery } from 'lib/interfaces/ids-field.query.interface';
@@ -31,7 +30,7 @@ export abstract class BaseService<E, T extends BaseEntity & E> {
 
   async exist(findData: Partial<T> & IIdsFieldQuery & any): Promise<boolean> {
     const query = await this.makeQuery(findData);
-    return (await this.repository.count(query)) !== 0; //todo queryBuilder
+    return (await this.repository.count({ where: query })) !== 0; //todo queryBuilder
   }
 
   async updateOne(
@@ -94,7 +93,7 @@ export abstract class BaseService<E, T extends BaseEntity & E> {
 
   async deleteOne(findData: Partial<T> & IIdsFieldQuery & any): Promise<void> {
     const query = await this.makeQuery(findData);
-    const entity = await this.repository.findOne(query);
+    const entity = await this.repository.findOne({ where: query });
     if (entity) {
       await this.repository.delete(entity);
     }
@@ -165,8 +164,8 @@ export abstract class BaseService<E, T extends BaseEntity & E> {
     return;
   }
 
-  protected async makeQuery({ _ids, ...findData }: Partial<T> & IIdsFieldQuery & any): Promise<FindConditions<T>> {
-    const query: FindConditions<T> = findData;
+  protected async makeQuery({ _ids, ...findData }: Partial<T> & IIdsFieldQuery & any): Promise<FindOptionsWhere<T>> {
+    const query: FindOptionsWhere<T> = findData;
 
     if (findData.ids) {
       query.id = In<string>(findData.ids) as any;

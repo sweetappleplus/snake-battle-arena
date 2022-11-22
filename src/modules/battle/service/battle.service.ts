@@ -13,7 +13,7 @@ import {
 import { BATTLE_CLIENT } from '../battle.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, JoinOptions, Repository } from 'typeorm';
+import { FindOptionsWhere, In, JoinOptions, Repository } from 'typeorm';
 import * as _ from 'lodash';
 import { BattleGamePattern } from '../../../lib/enums/models/battleGame.enums';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
@@ -23,7 +23,6 @@ import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface
 import { TransactionType } from '../../../lib/enums/transaction.enums';
 import { convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
 import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
-import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 import { BattleOwnerSiteDto } from '../../../lib/dto/models/battle.dto';
 import { plainModelToClass } from '../../../lib/utils/helpers/entity.helper';
@@ -40,7 +39,8 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   }
 
   async getById(dto, account) {
-    const res = await this.repository.findOne(dto.id, {
+    const res = await this.repository.findOne({
+      where: { id: dto.id },
       join: {
         alias: 'battle',
         innerJoinAndSelect: {
@@ -406,13 +406,13 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   }
 
   async findCommission(data: IBattleFindCommission): Promise<number> {
-    const condition = {
-      commission: null,
+    const condition = await this.makeQuery({
+      commission: false,
       winner: data.account,
       currency: data.currency,
-    };
+    });
 
-    const battles: IBattle[] = await this.repository.find(condition);
+    const battles: IBattle[] = await this.repository.find({ where: condition });
     if (battles.length) {
       for (const battle of battles) {
         await super.updateOne({ id: battle.id }, { commission: true });
@@ -439,8 +439,8 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     );
   }
 
-  protected async makeQuery(findData: IBattleEntityQuery) {
-    const query: FindConditions<Battle> = _.omit(findData, ['ids', 'notCreator']);
+  protected async makeQuery(findData: IBattleEntityQuery): Promise<FindOptionsWhere<Battle>> {
+    const query: FindOptionsWhere<Battle> = _.omit(findData, ['ids', 'battleGames']);
 
     if (findData.ids) {
       query.id = In<string>(findData.ids) as any;

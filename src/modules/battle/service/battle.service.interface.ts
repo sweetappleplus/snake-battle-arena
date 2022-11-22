@@ -30,9 +30,11 @@ export interface IBattleService {
   createBattleFromList(data: IBattleCreateFromList): Promise<IBattle>;
 }
 
-export interface IBattleEntityQuery extends Partial<IBattleBase> {
+export interface IBattleEntityQuery extends Partial<Omit<IBattleBase, 'creator' | 'winner'>> {
   id?: string;
   ids?: string[];
+  creator?: string;
+  winner?: string;
 }
 
 export interface IBAttleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party' | 'players'>> {

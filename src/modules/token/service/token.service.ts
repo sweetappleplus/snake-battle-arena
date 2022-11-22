@@ -7,7 +7,7 @@ import moment from 'moment';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindConditions, In, LessThan, MoreThan, Repository } from 'typeorm';
+import { FindOptionsWhere, In, LessThan, MoreThan, Repository } from 'typeorm';
 import { Token } from 'modules/token/service/token.entity';
 import { BaseService } from 'lib/services/base/base.service';
 
@@ -91,7 +91,7 @@ export class TokenService extends BaseService<IToken, Token> implements ITokenSe
   }
 
   protected async makeQuery(findData: ITokenQuery) {
-    const query: FindConditions<Token> = {};
+    const query: FindOptionsWhere<Token> = {};
 
     if (findData.id) {
       query.id = findData.id;

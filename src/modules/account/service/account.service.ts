@@ -19,8 +19,7 @@ import { INonceWithMessage } from 'lib/interfaces/models/nonce.interface';
 import { NoncePattern } from 'lib/enums/models/nonce.enums';
 import { Account } from 'modules/account/service/account.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
-import { FindConditions } from 'typeorm/find-options/FindConditions';
+import { FindOptionsWhere, In, Repository } from 'typeorm';
 import { BaseService } from 'lib/services/base/base.service';
 import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
 import { ConfigService } from '@nestjs/config';
@@ -36,12 +35,12 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
   }
 
   async create(data: IAccountCreate) {
-    const existsAddress = (await this.repository.count({ walletAddress: data.walletAddress })) !== 0;
+    const existsAddress = (await this.repository.count({ where: { walletAddress: data.walletAddress } })) !== 0;
     if (existsAddress) {
       throw new BadRequestException(`Account with walletAddress ${data.walletAddress} already exists.`);
     }
 
-    const existsNickname = (await this.repository.count({ nickname: data.nickname })) !== 0;
+    const existsNickname = (await this.repository.count({ where: { nickname: data.nickname } })) !== 0;
     if (existsNickname) {
       throw new BadRequestException(`Account with login ${data.nickname} already exists.`);
     }
@@ -123,7 +122,7 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
   }
 
   async depositBalance(data: ISmartEvent) {
-    let account: IAccount = await this.repository.findOne({ walletAddress: data.returnValues.sender });
+    let account: IAccount = await this.repository.findOne({ where: { walletAddress: data.returnValues.sender } });
     const tokens = this.configService.get('web3.tokens');
     let currency = _.findKey(tokens, (contract: string) => contract === data.returnValues.currency);
 
@@ -154,7 +153,7 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
   }
 
   protected async makeQuery(findData: IAccountEntityQuery) {
-    const query: FindConditions<Account> = {};
+    const query: FindOptionsWhere<Account> = {};
 
     if (findData.id) {
       query.id = findData.id;

@@ -9,7 +9,7 @@ import { BattleGame } from '../../battleGame/service/battleGame.entity';
 @Entity()
 export class Battle extends BaseEntity implements IBattle {
   @ManyToOne('Account')
-  creator: IAccount & IAccountShort & string;
+  creator: IAccount | IAccountShort | string;
 
   @Column({
     transformer: {
@@ -42,7 +42,7 @@ export class Battle extends BaseEntity implements IBattle {
   party: number;
 
   @ManyToOne('Account')
-  winner: IAccount & IAccountShort & string;
+  winner: IAccount | IAccountShort | string;
 
   @Column({ nullable: false, default: 0 })
   players: number;
@@ -53,6 +53,6 @@ export class Battle extends BaseEntity implements IBattle {
   @Column({ nullable: true })
   password?: string;
 
-  @Column({ nullable: true })
+  @Column({ nullable: false, default: false })
   commission?: boolean;
 }

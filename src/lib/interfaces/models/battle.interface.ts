@@ -4,12 +4,12 @@ import { Currency } from '../../enums/common.enums';
 import { IBattleGame, IBattleGameInfoBattle, IBattleGameOwnerBattle } from './battleGame.interface';
 
 export interface IBattleBase {
-  creator: IAccount & IAccountShort & string;
+  creator: IAccount | IAccountShort | string;
   amount: number;
   currency: Currency;
   open: boolean;
   party: number;
-  winner: IAccount & IAccountShort & string;
+  winner: IAccount | IAccountShort | string;
   players: number;
   password?: string;
   commission?: boolean;

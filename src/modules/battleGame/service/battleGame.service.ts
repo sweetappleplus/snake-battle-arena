@@ -6,7 +6,7 @@ import { BattleGame } from './battleGame.entity';
 import { BATTLE_GAME_CLIENT } from '../battleGame.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, JoinOptions, LessThan, Repository } from 'typeorm';
+import { FindOptionsWhere, In, JoinOptions, LessThan, Repository } from 'typeorm';
 import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
 import {
   IBattleGameByBattleQuery,
@@ -27,7 +27,6 @@ import { TransactionPattern } from '../../../lib/enums/models/transaction.enums'
 import { TransactionType } from '../../../lib/enums/transaction.enums';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
-import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
@@ -126,13 +125,15 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
 
   async findMany(findData: IBattleGameEntityQuery): Promise<IBattleGame[]> {
     const query = await this.makeQuery(findData);
-    return this.repository.find(query);
+    return this.repository.find({ where: query });
   }
 
   async start(data: IBattleGameStart): Promise<IBattleGame> {
     const game = await this.repository.findOne({
-      id: data.id,
-      account: data.account,
+      where: {
+        id: data.id,
+        account: data.account,
+      },
     });
 
     if (game.start) {
@@ -157,23 +158,20 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   }
 
   async score(data: IBattleGameScore): Promise<IBattleGame> {
-    const game = await this.repository.findOne({
-      id: data.id,
-      account: data.account,
+    const battleGame = await this.repository.findOne({
+      where: {
+        id: data.id,
+        account: data.account,
+      },
     });
 
-    if (!game.start) {
+    if (!battleGame.start) {
       throw new BadRequestException('game not started yet');
     }
 
-    if (game.finish) {
+    if (battleGame.finish) {
       throw new BadRequestException('game has been already finished');
     }
-
-    const battleGame: IBattleGame = await super.findOne({
-      id: data.id,
-      account: data.account,
-    });
 
     return await super.updateOne(
       {
@@ -503,7 +501,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   }
 
   protected async makeQuery(findData: IBattleGameEntityQuery) {
-    const query: FindConditions<BattleGame> = _.omit(findData, ['ids', 'battles']);
+    const query: FindOptionsWhere<BattleGame> = _.omit(findData, ['ids', 'battles']);
 
     if (findData.ids) {
       query.id = In<string>(findData.ids) as any;

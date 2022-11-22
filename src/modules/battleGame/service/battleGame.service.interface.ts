@@ -25,10 +25,11 @@ export interface IBattleGameService {
   finish(data: IBattleGameFinish, account: IAccount): Promise<IBattleGame>;
 }
 
-export interface IBattleGameEntityQuery extends Partial<IBattleGameBase> {
+export interface IBattleGameEntityQuery extends Partial<Omit<IBattleGameBase, 'account'>> {
   id?: string;
   ids?: string[];
   battles?: string[];
+  account?: string;
 }
 
 export interface IBattleGameByBattleQuery extends Pick<IBattleGameBase, 'battle'> {}

@@ -24,7 +24,7 @@ export class MigrationService implements OnApplicationBootstrap {
     for (const factory of this.migrations) {
       const name = factory.constructor.name;
 
-      const existSuccess = (await this.repository.count({ name, status: MigrationStatus.SUCCESS })) !== 0;
+      const existSuccess = (await this.repository.count({ where: { name, status: MigrationStatus.SUCCESS } })) !== 0;
 
       if (existSuccess) {
         continue;

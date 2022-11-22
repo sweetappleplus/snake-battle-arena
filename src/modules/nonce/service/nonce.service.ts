@@ -26,7 +26,7 @@ export class NonceService implements INonceService {
   }
 
   async create({ walletAddress, lang }: INonceCreate) {
-    const existsCount = await this.repository.count({ walletAddress });
+    const existsCount = await this.repository.count({ where: { walletAddress } });
 
     const maxNonceCount = this.configService.get('maxNonceCount');
     if (existsCount >= maxNonceCount) {
@@ -38,7 +38,7 @@ export class NonceService implements INonceService {
   }
 
   async validate({ value, signature, walletAddress }: INonceValidate) {
-    const nonce = await this.repository.findOne({ walletAddress, value });
+    const nonce = await this.repository.findOne({ where: { walletAddress, value } });
     if (!nonce) {
       throw new NotFoundException('Nonce is not found.');
     }
