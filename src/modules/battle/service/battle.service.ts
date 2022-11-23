@@ -44,6 +44,8 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
   @Cron(CronExpression.EVERY_MINUTE)
   async closeBattles() {
+    const timeoutWaitingAutoBattle = this.configService.get('game.timeoutWaitingAutoBattle');
+
     let stopped = false;
 
     let limit = 10;
@@ -53,7 +55,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       const fullOptions: FindManyOptions<Battle> = {
         where: {
           open: true,
-          createDate: LessThan(moment().subtract(5, 'minutes').toDate()),
+          createDate: LessThan(moment().subtract(timeoutWaitingAutoBattle, 'minutes').toDate()),
         },
         relations: ['creator'],
         select: ['id', 'currency', 'amount', 'creator'],
