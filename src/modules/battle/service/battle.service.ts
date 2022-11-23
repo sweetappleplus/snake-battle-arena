@@ -96,7 +96,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
       page += 1;
       if (!battles.length) {
-        stopped = !battles.length;
+        stopped = true;
         page = 1;
       }
     }
