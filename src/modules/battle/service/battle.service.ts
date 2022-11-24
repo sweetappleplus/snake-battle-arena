@@ -14,7 +14,7 @@ import {
 import { BATTLE_CLIENT } from '../battle.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, JoinOptions, Repository } from 'typeorm';
+import { In, JoinOptions, LessThan, Repository } from 'typeorm';
 import * as _ from 'lodash';
 import { BattleGamePattern } from '../../../lib/enums/models/battleGame.enums';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
@@ -27,6 +27,9 @@ import { TransactionPattern } from '../../../lib/enums/models/transaction.enums'
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 import { ConfigService } from '@nestjs/config';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
+import moment from 'moment';
 
 @Injectable()
 export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
@@ -36,6 +39,64 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     private readonly configService: ConfigService,
   ) {
     super();
+  }
+
+  @Cron(CronExpression.EVERY_MINUTE)
+  async closeBattles() {
+    const timeoutWaitingAutoBattle = this.configService.get('game.timeoutWaitingAutoBattle');
+
+    let limit = 10;
+    let page = 1;
+
+    while (true) {
+      const fullOptions: FindManyOptions<Battle> = {
+        where: {
+          open: true,
+          createDate: LessThan(moment().subtract(timeoutWaitingAutoBattle, 'minutes').toDate()),
+        },
+        relations: ['creator'],
+        select: ['id', 'currency', 'amount', 'creator'],
+        skip: limit * (page - 1),
+        take: limit,
+      };
+
+      const battles: IBattle[] = await this.repository.find(fullOptions);
+
+      if (!battles.length) {
+        break;
+      }
+
+      for (const battle of battles) {
+        await this.repository.update(battle.id, {
+          open: false,
+        });
+        const currency = battle.currency;
+        const amount = BigInt(battle.amount);
+        const accountBalance = BigInt(battle.creator[currency]);
+        const newBalance = accountBalance + amount;
+
+        await this.client
+          .send(AccountPattern.UPDATE_ONE, {
+            query: { id: battle.creator.id },
+            update: {
+              [currency]: Number(newBalance),
+            },
+          })
+          .toPromise();
+
+        await this.client
+          .send(TransactionPattern.CREATE, {
+            account: battle.creator.id,
+            amount: Number(amount),
+            currency: currency,
+            commission: 0,
+            type: TransactionType.REFUND,
+          })
+          .toPromise();
+      }
+
+      page++;
+    }
   }
 
   async getById(dto, account) {
