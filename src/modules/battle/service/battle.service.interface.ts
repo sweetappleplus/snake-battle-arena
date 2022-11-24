@@ -1,4 +1,10 @@
-import { IBattle, IBattleBase, IBattleOwnerSite } from '../../../lib/interfaces/models/battle.interface';
+import {
+  IBattle,
+  IBattleBase,
+  IBattleInfoSite,
+  IBattleOwnerSite,
+  IBattleSite,
+} from '../../../lib/interfaces/models/battle.interface';
 import { ICountResult, IPaginateOptions, IPaginateResult } from '../../../lib/interfaces/paginate.interface';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
 import { Currency } from '../../../lib/enums/common.enums';
@@ -11,7 +17,7 @@ export interface IBattleService {
 
   findOne(findData: IBattleEntityQuery, options?: IBaseServiceOptions): Promise<IBattle>;
 
-  getById(find, account): Promise<any>;
+  getById(find, account): Promise<IBattleInfoSite>;
 
   updateOne(findDate: IBattleEntityQuery, data: IBAttleUpdate): Promise<IBattle>;
 
@@ -21,13 +27,13 @@ export interface IBattleService {
     account: IAccount,
   ): Promise<IPaginateResult<IBattleOwnerSite>>;
 
-  listBattles(data: IBattleListEntityQuery, options: IPaginateOptions): Promise<any>;
+  listBattles(data: IBattleListEntityQuery, options: IPaginateOptions): Promise<IPaginateResult<IBattleSite>>;
 
   count?(data: IBattleEntityQuery): Promise<ICountResult>;
 
-  createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle>;
+  createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattleInfoSite>;
 
-  createBattleFromList(data: IBattleCreateFromList): Promise<IBattle>;
+  createBattleFromList(data: IBattleCreateFromList): Promise<IBattleInfoSite>;
 }
 
 export interface IBattleEntityQuery extends Partial<IBattleBase> {

@@ -9,7 +9,7 @@ import { BattleListCreateDto } from '../../dto/battle.list-create.dto';
 import { AccountMethod } from '../../../../lib/decorators/account-method.decorator';
 import { IdFieldDto } from '../../../../lib/dto/id-field.dto';
 import { BattlePaginateDto, BattleQueryDto } from '../../dto/battle.query.dto';
-import { IBattleInfoSite, IBattleOwnerSite } from '../../../../lib/interfaces/models/battle.interface';
+import { IBattleInfoSite, IBattleOwnerSite, IBattleSite } from '../../../../lib/interfaces/models/battle.interface';
 import { BattleSiteDto, BattleOwnerSiteDto, BattleInfoSiteDto } from '../../../../lib/dto/models/battle.dto';
 import { IPaginateResult } from '../../../../lib/interfaces/paginate.interface';
 
@@ -21,7 +21,7 @@ export class BattleSiteController {
 
   @Get('')
   @AccountMethod({ response: { status: 201, type: BattleSiteDto } })
-  async battleList(@Req() req: Request, @Query() dto: BattlePaginateDto) {
+  async battleList(@Req() req: Request, @Query() dto: BattlePaginateDto): Promise<IPaginateResult<IBattleSite>> {
     const { model, paginate } = queryPaginateParser(dto, BattleQueryDto);
     const result = await this.service.listBattles(model, paginate);
     return paginatePlainToClass(BattleSiteDto, result);
