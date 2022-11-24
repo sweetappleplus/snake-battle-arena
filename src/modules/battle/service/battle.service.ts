@@ -26,8 +26,6 @@ import { convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
 import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
-import { BattleOwnerSiteDto } from '../../../lib/dto/models/battle.dto';
-import { plainModelToClass } from '../../../lib/utils/helpers/entity.helper';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
@@ -93,7 +91,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     const limit = options.limit ?? 10;
     const offset = limit * (page - 1);
 
-    const docsDb = await this.repository
+    const docs = await this.repository
       .createQueryBuilder('battle')
       .innerJoin('battle.battleGames', 'battleGame')
       .where(sqlWhereText, { ...data, account: account.id })
@@ -117,8 +115,6 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       .orderBy('battle.createDate', 'DESC')
       .skip(offset)
       .take(limit);
-
-    const docs: IBattleOwnerSite[] = _.map(docsDb, (doc) => plainModelToClass(BattleOwnerSiteDto, doc));
 
     const total = await this.repository
       .createQueryBuilder('battle')
