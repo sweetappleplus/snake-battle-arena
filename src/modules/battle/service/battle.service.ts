@@ -47,12 +47,10 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   async closeBattles() {
     const timeoutWaitingAutoBattle = this.configService.get('game.timeoutWaitingAutoBattle');
 
-    let stopped = false;
-
     let limit = 10;
     let page = 1;
 
-    while (!stopped) {
+    while (true) {
       const fullOptions: FindManyOptions<Battle> = {
         where: {
           open: true,
@@ -64,7 +62,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         take: limit,
       };
 
-      const battles: any = await this.repository.find(fullOptions);
+      const battles: IBattle[] = await this.repository.find(fullOptions);
 
       for (const battle of battles) {
         await this.repository.update(battle.id, {
@@ -95,10 +93,9 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
           .toPromise();
       }
 
-      page += 1;
+      page++;
       if (!battles.length) {
-        stopped = true;
-        page = 1;
+        break;
       }
     }
   }
