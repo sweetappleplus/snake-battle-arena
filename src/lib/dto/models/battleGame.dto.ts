@@ -19,13 +19,13 @@ export class BattleGameBaseDto implements IBattleGameBase {
   @IsNotEmpty()
   @Type(() => BattleDto)
   @ValidateNested()
-  battle: string | IBattle;
+  battle: string & IBattle;
 
   @ApiProperty({ required: false, type: () => AccountDto })
   @IsNotEmpty()
   @Type(() => AccountDto)
   @ValidateNested()
-  account: string | AccountDto;
+  account: string & AccountDto;
 
   @IsNumber()
   @IsNotEmpty()

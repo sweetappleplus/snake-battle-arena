@@ -186,7 +186,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   }
 
   async finish(data: IBattleGameFinish, account: IAccount): Promise<IBattleGame> {
-    let battleGame: any = await super.findOne(
+    let battleGame: IBattleGame = await super.findOne(
       {
         id: data.id,
         account: account.id,
@@ -204,7 +204,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       throw new BadRequestException('game has been already finished');
     }
 
-    const battle: any = await this.client
+    const battle: IBattle = await this.client
       .send(BattlePattern.FIND_ONE, {
         query: { id: battleGame.battle.id },
       })
@@ -337,14 +337,14 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
           const commission = (totalAmount / BigInt(100)) * BigInt(commissionPercent);
           const amount = totalAmount - commission;
           const newBalance = accountBalance + amount;
-          const newEarnedBalance = BigInt(winner['e' + battle.currency]) + BigInt(amount);
+          const newEarnedBalance = BigInt(winner[`e${battle.currency}`]) + BigInt(amount);
 
           await this.client
             .send(AccountPattern.UPDATE_ONE, {
               query: { id: winner.id },
               update: {
                 [battle.currency]: Number(newBalance),
-                ['e' + battle.currency]: Number(newEarnedBalance),
+                [`e${battle.currency}`]: Number(newEarnedBalance),
               },
             })
             .toPromise();

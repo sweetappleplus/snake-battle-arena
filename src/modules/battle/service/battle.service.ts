@@ -9,6 +9,7 @@ import {
   IBattleFindCommission,
   IBattleListEntityQuery,
   IBattleService,
+  IBattleSqlQuery,
 } from './battle.service.interface';
 import { BATTLE_CLIENT } from '../battle.constants';
 import { ClientProxy } from '@nestjs/microservices';
@@ -103,7 +104,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   }
 
   async getById(dto, account) {
-    const whereSql = this.makeWhereSql(dto);
+    const whereSql = this.makeWhereSql({ id: dto.id });
 
     const battle = await this.repository
       .createQueryBuilder('battle')
@@ -147,7 +148,9 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     options: IPaginateOptions,
     account: IAccount,
   ): Promise<IPaginateResult<IBattleOwnerSite>> {
-    const sqlWhereText = this.makeWhereSql(data, account.id);
+    data = _.assign({ account: account.id }, data);
+
+    const sqlWhereText = this.makeWhereSql(data);
 
     const page = options.page ?? 1;
     const limit = options.limit ?? 10;
@@ -174,9 +177,9 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         'account.id',
         'account.nickname',
       ])
-      .limit(limit)
-      .offset(offset)
-      .getMany();
+      .orderBy('battle.createDate', 'DESC')
+      .skip(offset)
+      .take(limit);
 
     const docs: IBattleOwnerSite[] = _.map(docsDb, (doc) => plainModelToClass(BattleOwnerSiteDto, doc));
 
@@ -206,7 +209,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     const limit = options.limit ?? 10;
     const offset = limit * (page - 1);
 
-    const docsDb = await this.repository
+    const docs = await this.repository
       .createQueryBuilder('battle')
       .innerJoin('battle.battleGames', 'battleGame')
       .where(sqlWhereText, data)
@@ -220,11 +223,10 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         'creator.nickname',
         'battle.createDate',
       ])
-      .limit(limit)
-      .offset(offset)
+      .orderBy('battle.createDate', 'DESC')
+      .skip(offset)
+      .take(limit)
       .getMany();
-
-    const docs: IBattleOwnerSite[] = _.map(docsDb, (doc) => plainModelToClass(BattleOwnerSiteDto, doc));
 
     const total = await this.repository
       .createQueryBuilder('battle')
@@ -459,19 +461,30 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     return 0;
   }
 
-  protected makeWhereSql(data: Partial<IBattle>, accountId?: string) {
-    let sql = '';
-    if (accountId) {
-      sql = 'battleGame.accountId = :account';
+  protected makeWhereSql(data: IBattleSqlQuery): string {
+    const sqlArray: string[] = [];
+
+    if (data.account) {
+      sqlArray.push('battleGame.accountId = :account');
     }
-    return _.reduce(
-      data,
-      (memo, value, key) => {
-        if (memo.length) memo += ' AND ';
-        return (memo += `battle.${key} = :${key}`);
-      },
-      sql,
-    );
+
+    if (data.id) {
+      sqlArray.push('battle.id = :id');
+    }
+
+    if (!_.isUndefined(data.open)) {
+      sqlArray.push('battle.open = :open');
+    }
+
+    if (data.amount) {
+      sqlArray.push('battle.amount = :amount');
+    }
+
+    if (data.currency) {
+      sqlArray.push('battle.currency = :currency');
+    }
+
+    return sqlArray.join(' AND ');
   }
 
   protected async makeQuery(findData: IBattleEntityQuery) {

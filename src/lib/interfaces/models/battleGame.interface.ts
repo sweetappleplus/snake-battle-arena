@@ -3,8 +3,8 @@ import { IAccount, IAccountShort } from './account.interface';
 import { IBattle } from './battle.interface';
 
 export interface IBattleGameBase {
-  battle: string | IBattle;
-  account: string | IAccount | IAccountShort;
+  battle: string & IBattle;
+  account: string & IAccount & IAccountShort;
   score: number;
   winner: boolean;
   finish: boolean;
