@@ -29,6 +29,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { ConfigService } from '@nestjs/config';
+import { ScoreStatsPattern } from '../../../lib/enums/models/score-stats.enums';
 
 @Injectable()
 export class BattleGameService extends BaseService<IBattleGame, BattleGame> implements IBattleGameService {
@@ -157,23 +158,34 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   }
 
   async score(data: IBattleGameScore): Promise<IBattleGame> {
-    const game = await this.repository.findOne({
-      id: data.id,
-      account: data.account,
-    });
+    const battleGame: any = await this.repository.findOne(
+      {
+        id: data.id,
+        account: data.account,
+      },
+      {
+        relations: ['battle'],
+        select: ['id', 'start', 'finish', 'battle', 'score', 'start_time'],
+      },
+    );
 
-    if (!game.start) {
+    if (!battleGame.start) {
       throw new BadRequestException('game not started yet');
     }
 
-    if (game.finish) {
+    if (battleGame.finish) {
       throw new BadRequestException('game has been already finished');
     }
 
-    const battleGame: IBattleGame = await super.findOne({
-      id: data.id,
-      account: data.account,
-    });
+    await this.client
+      .send(ScoreStatsPattern.CREATE, {
+        battle: battleGame.battle.id,
+        battleGame: battleGame.id,
+        account: data.account,
+        score: battleGame.score,
+        start_time: battleGame.start_time,
+      })
+      .toPromise();
 
     return await super.updateOne(
       {

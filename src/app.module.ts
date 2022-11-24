@@ -19,6 +19,7 @@ import { BattleModule } from './modules/battle/battle.module';
 import { BattleGameModule } from './modules/battleGame/battleGame.module';
 import { SmartModule } from './modules/smart/smart.module';
 import { ExternalSubscriberModule } from './modules/external-subscriber/external-subscriber.module';
+import { ScoreStatsModule } from './modules/scoreStats/score-stats.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { ExternalSubscriberModule } from './modules/external-subscriber/external
     NonceModule,
     TokenModule,
     TransactionModule,
+    ScoreStatsModule,
     SmartModule,
     MigrationModule.register({ migrations }),
   ],
