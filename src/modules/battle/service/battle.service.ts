@@ -41,12 +41,12 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   }
 
   async getById(dto, account) {
-    const whereSql = this.makeWhereSql({ id: dto.id });
+    const sqlWhereText = this.makeWhereSql({ id: dto.id });
 
     const battle = await this.repository
       .createQueryBuilder('battle')
       .innerJoin('battle.battleGames', 'battleGame')
-      .where(whereSql, { id: dto.id })
+      .where(sqlWhereText, { id: dto.id })
       .innerJoinAndSelect('battle.battleGames', 'battleGames')
       .innerJoinAndSelect('battle.creator', 'creator')
       .innerJoinAndSelect('battleGames.account', 'account')
