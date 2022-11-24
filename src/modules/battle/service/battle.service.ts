@@ -41,7 +41,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   }
 
   async getById(dto, account) {
-    const sqlWhereText = this.makeWhereSql({ id: dto.id });
+    const sqlWhereText = this.makeSqlWhereText({ id: dto.id });
 
     const battle = await this.repository
       .createQueryBuilder('battle')
@@ -87,7 +87,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   ): Promise<IPaginateResult<IBattleOwnerSite>> {
     data = _.assign({ account: account.id }, data);
 
-    const sqlWhereText = this.makeWhereSql(data);
+    const sqlWhereText = this.makeSqlWhereText(data);
 
     const page = options.page ?? 1;
     const limit = options.limit ?? 10;
@@ -140,7 +140,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions) {
     data = _.assign({ open: true }, data);
 
-    const sqlWhereText = this.makeWhereSql(data);
+    const sqlWhereText = this.makeSqlWhereText(data);
 
     const page = options.page ?? 1;
     const limit = options.limit ?? 10;
@@ -398,7 +398,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     return 0;
   }
 
-  protected makeWhereSql(data: IBattleSqlQuery): string {
+  protected makeSqlWhereText(data: IBattleSqlQuery): string {
     const sqlArray: string[] = [];
 
     if (data.account) {
