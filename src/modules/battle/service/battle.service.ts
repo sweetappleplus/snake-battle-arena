@@ -64,6 +64,10 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
       const battles: IBattle[] = await this.repository.find(fullOptions);
 
+      if (!battles.length) {
+        break;
+      }
+
       for (const battle of battles) {
         await this.repository.update(battle.id, {
           open: false,
@@ -94,9 +98,6 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       }
 
       page++;
-      if (!battles.length) {
-        break;
-      }
     }
   }
 
