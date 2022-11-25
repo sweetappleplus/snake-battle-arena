@@ -1,6 +1,11 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { BaseService } from '../../../lib/services/base/base.service';
-import { IBattle, IBattleInfoSite, IBattleOwnerSite } from '../../../lib/interfaces/models/battle.interface';
+import {
+  IBattle,
+  IBattleInfoSite,
+  IBattleOwnerSite,
+  IBattleSite,
+} from '../../../lib/interfaces/models/battle.interface';
 import { Battle } from './battle.entity';
 import {
   IAutoBattleCreate,
@@ -22,14 +27,14 @@ import { IAccount } from '../../../lib/interfaces/models/account.interface';
 import { IPaginateOptions, IPaginateResult } from '../../../lib/interfaces/paginate.interface';
 import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
 import { TransactionType } from '../../../lib/enums/transaction.enums';
-import { convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
+import { convertFromDecimals, convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
 import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 import { ConfigService } from '@nestjs/config';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
 import moment from 'moment';
+import { Currency } from '../../../lib/enums/common.enums';
 
 @Injectable()
 export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
@@ -163,6 +168,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         'battle.amount',
         'battle.currency',
         'battle.open',
+        'battle.players',
         'battle.createDate',
         'battleGames.account',
         'battleGames.id',
@@ -196,16 +202,16 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     };
   }
 
-  async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions) {
+  async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions, account: IAccount) {
     data = _.assign({ open: true }, data);
 
-    const sqlWhereText = this.makeSqlWhereText(data);
+    let sqlWhereText = this.makeSqlWhereText(data, account);
 
     const page = options.page ?? 1;
     const limit = options.limit ?? 10;
     const offset = limit * (page - 1);
 
-    const docs = await this.repository
+    const docsDb = await this.repository
       .createQueryBuilder('battle')
       .innerJoin('battle.battleGames', 'battleGame')
       .where(sqlWhereText, data)
@@ -218,11 +224,17 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         'creator.id',
         'creator.nickname',
         'battle.createDate',
+        'battleGame.rating',
       ])
       .orderBy('battle.createDate', 'DESC')
       .skip(offset)
       .take(limit)
       .getMany();
+
+    const docs = _.map(docsDb, (battle) => {
+      const rating = _.get(_.first(battle.battleGames), 'rating');
+      return _.defaults(_.omit(battle, 'battleGames'), { rating });
+    });
 
     const total = await this.repository
       .createQueryBuilder('battle')
@@ -233,7 +245,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     const pages = _.round(total / limit) || 1;
 
     return {
-      docs,
+      docs: docs as IBattleSite[],
       total,
       limit,
       page,
@@ -457,7 +469,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     return 0;
   }
 
-  protected makeSqlWhereText(data: IBattleSqlQuery): string {
+  protected makeSqlWhereText(data: IBattleSqlQuery, account?: IAccount): string {
     const sqlArray: string[] = [];
 
     if (data.account) {
@@ -472,12 +484,32 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       sqlArray.push('battle.open = :open');
     }
 
-    if (data.amount) {
-      sqlArray.push('battle.amount = :amount');
-    }
-
     if (data.currency) {
       sqlArray.push('battle.currency = :currency');
+    }
+
+    if (data.availableBattles) {
+      if (data.currency) {
+        sqlArray.push(`battle.amount <= ${convertFromDecimals(account[data.currency], data.currency)}`);
+      } else {
+        let sqlOrAmount = `(battle.currency = 'busd' AND battle.amount <= ${convertFromDecimals(
+          account.busd,
+          Currency.BUSD,
+        )}) OR `;
+        sqlOrAmount += `(battle.currency = 'bnb' AND battle.amount <= ${convertFromDecimals(
+          account.bnb,
+          Currency.BNB,
+        )}) OR `;
+        sqlOrAmount += `(battle.currency = 'snk' AND battle.amount <= ${convertFromDecimals(
+          account.snk,
+          Currency.SNK,
+        )})`;
+        sqlArray.push(sqlOrAmount);
+      }
+    } else {
+      if (data.amount) {
+        sqlArray.push('battle.amount = :amount');
+      }
     }
 
     return sqlArray.join(' AND ');

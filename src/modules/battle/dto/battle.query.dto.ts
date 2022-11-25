@@ -2,12 +2,13 @@ import { ApiProperty, IntersectionType } from '@nestjs/swagger';
 import { IdFieldQueryDto } from '../../../lib/dto/id-field.query.dto';
 import { IdsFieldQueryDto } from '../../../lib/dto/ids-field.query.dto';
 import { IBattleEntityQuery, IBattleFindCommission, IBattleListEntityQuery } from '../service/battle.service.interface';
-import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { IsBoolean, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { Currency } from '../../../lib/enums/common.enums';
 import { PaginateDto } from '../../../lib/dto/paginate.dto';
 import { IPaginateOptions } from '../../../lib/interfaces/paginate.interface';
 import { BaseServiceOptionsDto } from '../../../lib/dto/base.service.options.dto';
+import { StringToBoolean } from '../../../lib/utils/transform.utils';
 
 export class BattleQueryDto
   extends IntersectionType(IdFieldQueryDto, IdsFieldQueryDto)
@@ -49,4 +50,16 @@ export class BattleFindCommission implements IBattleFindCommission {
 
 export class BattlePaginateDto
   extends IntersectionType(BattleQueryDto, PaginateDto)
-  implements IBattleEntityQuery, IPaginateOptions {}
+  implements IBattleEntityQuery, IPaginateOptions {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @StringToBoolean()
+  @IsBoolean()
+  open?: boolean;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @StringToBoolean()
+  @IsBoolean()
+  availableBattles?: boolean;
+}

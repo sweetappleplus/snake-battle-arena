@@ -18,8 +18,9 @@ export interface IBattleBase {
 
 export interface IBattle extends IEntity, IBattleBase {}
 
-export interface IBattleSite extends Pick<IBattle, 'id' | 'amount' | 'currency' | 'createDate'> {
+export interface IBattleSite extends Pick<IBattle, 'id' | 'amount' | 'currency' | 'players' | 'createDate'> {
   creator: IAccountShort;
+  rating?: number;
 }
 
 export interface IBattleInfoSite extends Omit<IBattle, 'creator' | 'winner' | 'password' | 'battleGames'> {
