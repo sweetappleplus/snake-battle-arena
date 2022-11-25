@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsDate, IsNotEmpty, IsNumber, IsString } from 'class-validator';
-import { Transform } from 'class-transformer';
+import { IsNotEmpty, IsNumber, IsString } from 'class-validator';
 
 export class ScoreStatsCreateDto {
   @ApiProperty()
@@ -22,10 +21,4 @@ export class ScoreStatsCreateDto {
   @IsNotEmpty()
   @ApiProperty()
   score: number;
-
-  @ApiProperty({})
-  @IsNotEmpty()
-  @Transform(({ value }) => new Date(value))
-  @IsDate()
-  start_time: Date;
 }

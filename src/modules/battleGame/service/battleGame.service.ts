@@ -137,11 +137,11 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     });
 
     if (game.start) {
-      throw new BadRequestException('game has been already started');
+      throw new BadRequestException('Game has been already started');
     }
 
     if (game.finish) {
-      throw new BadRequestException('game has been already finished');
+      throw new BadRequestException('Game has been already finished');
     }
 
     return await super.updateOne(
@@ -170,11 +170,11 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     );
 
     if (!battleGame.start) {
-      throw new BadRequestException('game not started yet');
+      throw new BadRequestException('Game not started yet');
     }
 
     if (battleGame.finish) {
-      throw new BadRequestException('game has been already finished');
+      throw new BadRequestException('Game has been already finished');
     }
 
     await this.client
@@ -209,11 +209,11 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     );
 
     if (!battleGame.start) {
-      throw new BadRequestException('game not started yet');
+      throw new BadRequestException('Game not started yet');
     }
 
     if (battleGame.finish) {
-      throw new BadRequestException('game has been already finished');
+      throw new BadRequestException('Game has been already finished');
     }
 
     const battle: IBattle = await this.client

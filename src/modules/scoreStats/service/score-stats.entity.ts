@@ -18,7 +18,4 @@ export class ScoreStats extends BaseEntity implements IScoreStats {
 
   @Column({ nullable: false })
   score: number;
-
-  @Column({ type: 'timestamptz', nullable: false })
-  start_time: Date;
 }

@@ -8,7 +8,6 @@ export interface IScoreStatsBase {
   battleGame: string | IBattleGame;
   account: string | IAccount | IAccountShort;
   score: number;
-  start_time: Date;
 }
 
 export interface IScoreStats extends IScoreStatsBase, IEntity {}
