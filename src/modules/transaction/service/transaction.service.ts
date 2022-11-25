@@ -54,11 +54,11 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     const convertedAmount = BigInt(data.amount);
 
     if (accountDb.withdrawBlocked) {
-      throw new BadRequestException('withdraw blocked');
+      throw new BadRequestException('Withdraw blocked');
     }
 
     if (accountBalance < convertedAmount) {
-      throw new BadRequestException('insufficient funds');
+      throw new BadRequestException('Insufficient funds');
     }
 
     await this.client
