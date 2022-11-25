@@ -165,7 +165,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       },
       {
         relations: ['battle'],
-        select: ['id', 'start', 'finish', 'battle', 'score', 'start_time'],
+        select: ['id', 'start', 'finish', 'battle', 'score'],
       },
     );
 
@@ -183,7 +183,6 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         battleGame: battleGame.id,
         account: data.account,
         score: battleGame.score,
-        start_time: battleGame.start_time,
       })
       .toPromise();
 
