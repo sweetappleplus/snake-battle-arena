@@ -1,0 +1,1 @@
+export const SCORE_STATS_CLIENT = 'SCORE_STATS_CLIENT';
