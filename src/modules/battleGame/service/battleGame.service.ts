@@ -158,7 +158,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   }
 
   async score(data: IBattleGameScore): Promise<IBattleGame> {
-    const battleGame: any = await this.repository.findOne(
+    const battleGame: IBattleGame = await this.repository.findOne(
       {
         id: data.id,
         account: data.account,
