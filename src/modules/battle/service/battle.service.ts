@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { BaseService } from '../../../lib/services/base/base.service';
-import { IBattle, IBattleOwnerSite } from '../../../lib/interfaces/models/battle.interface';
+import { IBattle, IBattleInfoSite, IBattleOwnerSite } from '../../../lib/interfaces/models/battle.interface';
 import { Battle } from './battle.entity';
 import {
   IAutoBattleCreate,
@@ -14,7 +14,7 @@ import {
 import { BATTLE_CLIENT } from '../battle.constants';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, JoinOptions, Repository } from 'typeorm';
+import { In, JoinOptions, LessThan, Repository } from 'typeorm';
 import * as _ from 'lodash';
 import { BattleGamePattern } from '../../../lib/enums/models/battleGame.enums';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
@@ -26,9 +26,10 @@ import { convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
 import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
-import { BattleOwnerSiteDto } from '../../../lib/dto/models/battle.dto';
-import { plainModelToClass } from '../../../lib/utils/helpers/entity.helper';
 import { ConfigService } from '@nestjs/config';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
+import moment from 'moment';
 
 @Injectable()
 export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
@@ -40,13 +41,71 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     super();
   }
 
+  @Cron(CronExpression.EVERY_MINUTE)
+  async closeBattles() {
+    const timeoutWaitingAutoBattle = this.configService.get('game.timeoutWaitingAutoBattle');
+
+    let limit = 10;
+    let page = 1;
+
+    while (true) {
+      const fullOptions: FindManyOptions<Battle> = {
+        where: {
+          open: true,
+          createDate: LessThan(moment().subtract(timeoutWaitingAutoBattle, 'minutes').toDate()),
+        },
+        relations: ['creator'],
+        select: ['id', 'currency', 'amount', 'creator'],
+        skip: limit * (page - 1),
+        take: limit,
+      };
+
+      const battles: IBattle[] = await this.repository.find(fullOptions);
+
+      if (!battles.length) {
+        break;
+      }
+
+      for (const battle of battles) {
+        await this.repository.update(battle.id, {
+          open: false,
+        });
+        const currency = battle.currency;
+        const amount = BigInt(battle.amount);
+        const accountBalance = BigInt(battle.creator[currency]);
+        const newBalance = accountBalance + amount;
+
+        await this.client
+          .send(AccountPattern.UPDATE_ONE, {
+            query: { id: battle.creator.id },
+            update: {
+              [currency]: Number(newBalance),
+            },
+          })
+          .toPromise();
+
+        await this.client
+          .send(TransactionPattern.CREATE, {
+            account: battle.creator.id,
+            amount: Number(amount),
+            currency: currency,
+            commission: 0,
+            type: TransactionType.REFUND,
+          })
+          .toPromise();
+      }
+
+      page++;
+    }
+  }
+
   async getById(dto, account) {
-    const whereSql = this.makeWhereSql({ id: dto.id });
+    const sqlWhereText = this.makeSqlWhereText({ id: dto.id });
 
     const battle = await this.repository
       .createQueryBuilder('battle')
       .innerJoin('battle.battleGames', 'battleGame')
-      .where(whereSql, { id: dto.id })
+      .where(sqlWhereText, { id: dto.id })
       .innerJoinAndSelect('battle.battleGames', 'battleGames')
       .innerJoinAndSelect('battle.creator', 'creator')
       .innerJoinAndSelect('battleGames.account', 'account')
@@ -71,13 +130,13 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       throw new NotFoundException('Battle is not found.');
     }
 
-    const accountInBattleGame = _.some(battle.battleGames, (battleGame: any) => battleGame.account.id === account.id);
+    const accountInBattleGame = _.some(battle.battleGames, (battleGame) => battleGame.account.id === account.id);
 
     if (!accountInBattleGame) {
       throw new ForbiddenException('Battle is forbidden');
     }
 
-    return battle;
+    return battle as IBattleInfoSite;
   }
 
   async ownerBattles(
@@ -87,13 +146,13 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   ): Promise<IPaginateResult<IBattleOwnerSite>> {
     data = _.assign({ account: account.id }, data);
 
-    const sqlWhereText = this.makeWhereSql(data);
+    const sqlWhereText = this.makeSqlWhereText(data);
 
     const page = options.page ?? 1;
     const limit = options.limit ?? 10;
     const offset = limit * (page - 1);
 
-    const docsDb = await this.repository
+    const docs = await this.repository
       .createQueryBuilder('battle')
       .innerJoin('battle.battleGames', 'battleGame')
       .where(sqlWhereText, { ...data, account: account.id })
@@ -106,6 +165,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         'battle.open',
         'battle.createDate',
         'battleGames.account',
+        'battleGames.id',
         'battleGames.score',
         'battleGames.start',
         'battleGames.finish',
@@ -116,9 +176,8 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       ])
       .orderBy('battle.createDate', 'DESC')
       .skip(offset)
-      .take(limit);
-
-    const docs: IBattleOwnerSite[] = _.map(docsDb, (doc) => plainModelToClass(BattleOwnerSiteDto, doc));
+      .take(limit)
+      .getMany();
 
     const total = await this.repository
       .createQueryBuilder('battle')
@@ -129,7 +188,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     const pages = _.round(total / limit) || 1;
 
     return {
-      docs,
+      docs: docs as IBattleOwnerSite[],
       total,
       limit,
       page,
@@ -140,7 +199,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions) {
     data = _.assign({ open: true }, data);
 
-    const sqlWhereText = this.makeWhereSql(data);
+    const sqlWhereText = this.makeSqlWhereText(data);
 
     const page = options.page ?? 1;
     const limit = options.limit ?? 10;
@@ -182,7 +241,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     };
   }
 
-  async createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle> {
+  async createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattleInfoSite> {
     const currencyBetEnum = this.configService.get(`game.hashBet.${data.currency}`);
 
     if (!currencyBetEnum.includes(data.amount)) {
@@ -205,7 +264,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       open: true,
     };
 
-    let conditionGame: any;
+    let conditionGame: IBattleGame;
     const battleGames: IBattleGame[] = [];
     const battles: IPaginateResult<IBattle> = await super.find(query, { limit: 100 });
 
@@ -227,7 +286,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
       conditionGame = _.find(
         battleGames,
-        (game: any) =>
+        (game) =>
           account.rating >= game.rating - 200 && account.rating <= game.rating + 200 && game.account.id !== account.id,
       );
     }
@@ -295,7 +354,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     return this.getById({ id: battle.id }, account);
   }
 
-  async createBattleFromList(data: IBattleCreateFromList): Promise<IBattle> {
+  async createBattleFromList(data: IBattleCreateFromList): Promise<IBattleInfoSite> {
     if (data.account.inGame) {
       throw new BadRequestException('The user already has an active game');
     }
@@ -316,7 +375,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       throw new BadRequestException('Insufficient funds');
     }
 
-    const battleGame: any = await this.client
+    const battleGame: IBattleGame = await this.client
       .send(BattleGamePattern.FIND_ONE, {
         query: { battle: battle.id },
         options: {
@@ -398,7 +457,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     return 0;
   }
 
-  protected makeWhereSql(data: IBattleSqlQuery): string {
+  protected makeSqlWhereText(data: IBattleSqlQuery): string {
     const sqlArray: string[] = [];
 
     if (data.account) {
