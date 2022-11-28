@@ -27,11 +27,7 @@ export interface IBattleService {
     account: IAccount,
   ): Promise<IPaginateResult<IBattleOwnerSite>>;
 
-  listBattles(
-    data: IBattleListEntityQuery,
-    options: IPaginateOptions,
-    account: IAccount,
-  ): Promise<IPaginateResult<IBattleSite>>;
+  listBattles(data: IBattleListEntityQuery, options: IPaginateOptions): Promise<IPaginateResult<IBattleSite>>;
 
   count?(data: IBattleEntityQuery): Promise<ICountResult>;
 
@@ -51,17 +47,21 @@ export interface IBAttleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party
 
 export interface IBattleListEntityQuery {
   amount?: number;
+  amounts?: number[];
   currency?: Currency;
-  availableBattles?: boolean;
+  currencies?: Currency[];
+  id?: string;
+  ids?: string[];
 }
 
 export interface IBattleSqlQuery {
   id?: string;
   amount?: number;
+  amounts?: number[];
   currency?: Currency;
+  currencies?: Currency[];
   open?: boolean;
   account?: string;
-  availableBattles?: boolean;
 }
 
 export interface IAutoBattleCreate extends Pick<IBattleBase, 'currency'> {

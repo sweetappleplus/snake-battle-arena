@@ -13,16 +13,27 @@ import { StringToBoolean } from '../../../lib/utils/transform.utils';
 export class BattleQueryDto
   extends IntersectionType(IdFieldQueryDto, IdsFieldQueryDto)
   implements IBattleListEntityQuery {
-  @ApiProperty({ required: false })
+  @ApiProperty()
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  amount: number;
+  amount?: number;
 
-  @ApiProperty({ required: false, enum: Currency, enumName: 'Currency' })
+  @ApiProperty()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { each: true })
+  amounts?: number[];
+
+  @ApiProperty({ enum: Currency, enumName: 'Currency' })
   @IsOptional()
   @IsEnum(Currency)
-  currency: Currency;
+  currency?: Currency;
+
+  @ApiProperty({ enum: Currency, enumName: 'Currency' })
+  @IsOptional()
+  @IsEnum(Currency, { each: true })
+  currencies?: Currency[];
 }
 
 export class BattleRPCQueryDto {
@@ -50,16 +61,12 @@ export class BattleFindCommission implements IBattleFindCommission {
 
 export class BattlePaginateDto
   extends IntersectionType(BattleQueryDto, PaginateDto)
-  implements IBattleEntityQuery, IPaginateOptions {
+  implements IBattleEntityQuery, IPaginateOptions {}
+
+export class BattleMyPaginateDto extends BattlePaginateDto implements IBattleEntityQuery, IPaginateOptions {
   @ApiProperty({ required: false })
   @IsOptional()
   @StringToBoolean()
   @IsBoolean()
   open?: boolean;
-
-  @ApiProperty({ required: false })
-  @IsOptional()
-  @StringToBoolean()
-  @IsBoolean()
-  availableBattles?: boolean;
 }

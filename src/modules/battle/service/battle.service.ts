@@ -27,14 +27,14 @@ import { IAccount } from '../../../lib/interfaces/models/account.interface';
 import { IPaginateOptions, IPaginateResult } from '../../../lib/interfaces/paginate.interface';
 import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
 import { TransactionType } from '../../../lib/enums/transaction.enums';
-import { convertFromDecimals, convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
+import { convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
 import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 import { ConfigService } from '@nestjs/config';
 import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
 import moment from 'moment';
-import { Currency } from '../../../lib/enums/common.enums';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
@@ -202,10 +202,25 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     };
   }
 
-  async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions, account: IAccount) {
+  async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions) {
+    const currencyBets = this.configService.get(`game.hashBet`);
+    const currencyBetEnum = _.chain(currencyBets).values().flatten().value();
+
+    if (data.amount) {
+      if (!currencyBetEnum.includes(data.amount)) {
+        throw new BadRequestException('The amount is incorrect');
+      }
+    }
+
+    if (data.amounts) {
+      if (!_.every(data.amounts, (value) => currencyBetEnum.includes(value))) {
+        throw new BadRequestException('The amounts is incorrect');
+      }
+    }
+
     data = _.assign({ open: true }, data);
 
-    let sqlWhereText = this.makeSqlWhereText(data, account);
+    let sqlWhereText = this.makeSqlWhereText(data);
 
     const page = options.page ?? 1;
     const limit = options.limit ?? 10;
@@ -469,7 +484,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     return 0;
   }
 
-  protected makeSqlWhereText(data: IBattleSqlQuery, account?: IAccount): string {
+  protected makeSqlWhereText(data: IBattleSqlQuery): string {
     const sqlArray: string[] = [];
 
     if (data.account) {
@@ -484,32 +499,16 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       sqlArray.push('battle.open = :open');
     }
 
-    if (data.currency) {
-      sqlArray.push('battle.currency = :currency');
+    if (data.amounts) {
+      sqlArray.push(`battle.amount IN (${data.amounts.join(',')})`);
+    } else if (data.amount) {
+      sqlArray.push('battle.amount = :amount');
     }
 
-    if (data.availableBattles) {
-      if (data.currency) {
-        sqlArray.push(`battle.amount <= ${convertFromDecimals(account[data.currency], data.currency)}`);
-      } else {
-        let sqlOrAmount = `(battle.currency = 'busd' AND battle.amount <= ${convertFromDecimals(
-          account.busd,
-          Currency.BUSD,
-        )}) OR `;
-        sqlOrAmount += `(battle.currency = 'bnb' AND battle.amount <= ${convertFromDecimals(
-          account.bnb,
-          Currency.BNB,
-        )}) OR `;
-        sqlOrAmount += `(battle.currency = 'snk' AND battle.amount <= ${convertFromDecimals(
-          account.snk,
-          Currency.SNK,
-        )})`;
-        sqlArray.push(sqlOrAmount);
-      }
-    } else {
-      if (data.amount) {
-        sqlArray.push('battle.amount = :amount');
-      }
+    if (data.currencies) {
+      sqlArray.push(`battle.currency IN (${"'" + data.currencies.join("','") + "'"})`);
+    } else if (data.currency) {
+      sqlArray.push('battle.currency = :currency');
     }
 
     return sqlArray.join(' AND ');
