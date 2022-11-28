@@ -69,4 +69,10 @@ export class BattleMyPaginateDto extends BattlePaginateDto implements IBattleEnt
   @StringToBoolean()
   @IsBoolean()
   open?: boolean;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @StringToBoolean()
+  @IsBoolean()
+  leave?: boolean;
 }

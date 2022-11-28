@@ -499,6 +499,10 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       sqlArray.push('battle.open = :open');
     }
 
+    if (!_.isUndefined(data.leave)) {
+      sqlArray.push('battleGame.leave = :leave');
+    }
+
     if (data.amounts) {
       sqlArray.push(`battle.amount IN (${data.amounts.join(',')})`);
     } else if (data.amount) {
