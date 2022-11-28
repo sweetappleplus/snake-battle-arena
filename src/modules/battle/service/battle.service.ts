@@ -206,21 +206,16 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     const currencyBets = this.configService.get(`game.hashBet`);
     const currencyBetEnum = _.chain(currencyBets).values().flatten().value();
 
-    if (data.amount) {
-      if (!currencyBetEnum.includes(data.amount)) {
-        throw new BadRequestException('The amount is incorrect');
-      }
-    }
+    const amountIsInCorrect = data.amount && !currencyBetEnum.includes(data.amount);
+    const everyAmountIsInCorrect = data.amounts && !_.every(data.amounts, (value) => currencyBetEnum.includes(value));
 
-    if (data.amounts) {
-      if (!_.every(data.amounts, (value) => currencyBetEnum.includes(value))) {
-        throw new BadRequestException('The amounts is incorrect');
-      }
+    if (amountIsInCorrect || everyAmountIsInCorrect) {
+      throw new BadRequestException('The amount is incorrect');
     }
 
     data = _.assign({ open: true }, data);
 
-    let sqlWhereText = this.makeSqlWhereText(data);
+    const sqlWhereText = this.makeSqlWhereText(data);
 
     const page = options.page ?? 1;
     const limit = options.limit ?? 10;
