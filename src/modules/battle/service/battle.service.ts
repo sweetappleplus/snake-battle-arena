@@ -1,6 +1,11 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { BaseService } from '../../../lib/services/base/base.service';
-import { IBattle, IBattleInfoSite, IBattleOwnerSite } from '../../../lib/interfaces/models/battle.interface';
+import {
+  IBattle,
+  IBattleInfoSite,
+  IBattleOwnerSite,
+  IBattleSite,
+} from '../../../lib/interfaces/models/battle.interface';
 import { Battle } from './battle.entity';
 import {
   IAutoBattleCreate,
@@ -27,9 +32,9 @@ import { TransactionPattern } from '../../../lib/enums/models/transaction.enums'
 import { FindConditions } from 'typeorm/find-options/FindConditions';
 import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 import { ConfigService } from '@nestjs/config';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
 import moment from 'moment';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
@@ -163,6 +168,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         'battle.amount',
         'battle.currency',
         'battle.open',
+        'battle.players',
         'battle.createDate',
         'battleGames.account',
         'battleGames.id',
@@ -197,6 +203,16 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
   }
 
   async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions) {
+    const currencyBets = this.configService.get(`game.hashBet`);
+    const currencyBetEnum = _.chain(currencyBets).values().flatten().value();
+
+    const amountIsInCorrect = data.amount && !currencyBetEnum.includes(data.amount);
+    const everyAmountIsInCorrect = data.amounts && !_.every(data.amounts, (value) => currencyBetEnum.includes(value));
+
+    if (amountIsInCorrect || everyAmountIsInCorrect) {
+      throw new BadRequestException('The amount is incorrect');
+    }
+
     data = _.assign({ open: true }, data);
 
     const sqlWhereText = this.makeSqlWhereText(data);
@@ -205,7 +221,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     const limit = options.limit ?? 10;
     const offset = limit * (page - 1);
 
-    const docs = await this.repository
+    const docsDb = await this.repository
       .createQueryBuilder('battle')
       .innerJoin('battle.battleGames', 'battleGame')
       .where(sqlWhereText, data)
@@ -218,11 +234,17 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         'creator.id',
         'creator.nickname',
         'battle.createDate',
+        'battleGame.rating',
       ])
       .orderBy('battle.createDate', 'DESC')
       .skip(offset)
       .take(limit)
       .getMany();
+
+    const docs = _.map(docsDb, (battle) => {
+      const rating = _.get(_.first(battle.battleGames), 'rating');
+      return _.defaults(_.omit(battle, 'battleGames'), { rating });
+    });
 
     const total = await this.repository
       .createQueryBuilder('battle')
@@ -233,7 +255,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     const pages = _.round(total / limit) || 1;
 
     return {
-      docs,
+      docs: docs as IBattleSite[],
       total,
       limit,
       page,
@@ -472,11 +494,19 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       sqlArray.push('battle.open = :open');
     }
 
-    if (data.amount) {
+    if (!_.isUndefined(data.leave)) {
+      sqlArray.push('battleGame.leave = :leave');
+    }
+
+    if (data.amounts) {
+      sqlArray.push(`battle.amount IN (${data.amounts.join(',')})`);
+    } else if (data.amount) {
       sqlArray.push('battle.amount = :amount');
     }
 
-    if (data.currency) {
+    if (data.currencies) {
+      sqlArray.push(`battle.currency IN (${"'" + data.currencies.join("','") + "'"})`);
+    } else if (data.currency) {
       sqlArray.push('battle.currency = :currency');
     }
 

@@ -61,8 +61,13 @@ export class BattleBaseDto implements IBattleBase {
 export class BattleDto extends IntersectionType(BaseDto, BattleBaseDto) implements IBattle {}
 
 export class BattleSiteDto
-  extends PickType(BattleDto, ['id', 'amount', 'currency', 'createDate'] as const)
+  extends PickType(BattleDto, ['id', 'amount', 'currency', 'players', 'createDate'] as const)
   implements IBattleSite {
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
+  rating: number;
+
   @ApiProperty({ type: AccountShortDto })
   @Type(() => AccountShortDto)
   @ValidateNested()

@@ -1,10 +1,10 @@
 import { BattleRPCQueryDto } from './battle.query.dto';
 import { IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { IBAttleUpdate } from '../service/battle.service.interface';
+import { IBattleUpdate } from '../service/battle.service.interface';
 import { ApiProperty } from '@nestjs/swagger';
 
-export class BattleSiteUpdateDto implements IBAttleUpdate {
+export class BattleSiteUpdateDto implements IBattleUpdate {
   @ApiProperty({ required: false })
   @IsOptional()
   @IsBoolean()

@@ -19,7 +19,7 @@ export interface IBattleService {
 
   getById(find, account): Promise<IBattleInfoSite>;
 
-  updateOne(findDate: IBattleEntityQuery, data: IBAttleUpdate): Promise<IBattle>;
+  updateOne(findDate: IBattleEntityQuery, data: IBattleUpdate): Promise<IBattle>;
 
   ownerBattles(
     data: IBattleListEntityQuery,
@@ -41,21 +41,29 @@ export interface IBattleEntityQuery extends Partial<IBattleBase> {
   ids?: string[];
 }
 
-export interface IBAttleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party' | 'players'>> {
+export interface IBattleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party' | 'players'>> {
   winner: string;
 }
 
 export interface IBattleListEntityQuery {
   amount?: number;
+  amounts?: number[];
   currency?: Currency;
+  currencies?: Currency[];
+  leave?: boolean;
+  id?: string;
+  ids?: string[];
 }
 
 export interface IBattleSqlQuery {
   id?: string;
   amount?: number;
+  amounts?: number[];
   currency?: Currency;
+  currencies?: Currency[];
   open?: boolean;
   account?: string;
+  leave?: boolean;
 }
 
 export interface IAutoBattleCreate extends Pick<IBattleBase, 'currency'> {
