@@ -9,6 +9,6 @@ export class SmartRpcController {
 
   @CatcherMessagePattern(SmartStatsEventPattern.WITHDRAW_BALANCE)
   withdraw(dto) {
-    return this.service.withdraw(dto);
+    return this.service.createOrder(dto);
   }
 }

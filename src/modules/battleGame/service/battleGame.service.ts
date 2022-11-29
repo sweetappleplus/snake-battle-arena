@@ -63,7 +63,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         },
       };
 
-      const games: any = await this.repository.find(fullOptions);
+      const games: IBattleGame[] = await this.repository.find(fullOptions);
 
       for (const game of games) {
         await this.makeLeave(game);
@@ -99,7 +99,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         },
       };
 
-      const games: any = await this.repository.find(fullOptions);
+      const games: IBattleGame[] = await this.repository.find(fullOptions);
       for (const game of games) {
         await this.makeLeave(game);
       }
@@ -278,34 +278,35 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     }
 
     if (updatedBattle.players === 2) {
-      const result: any = await super.find(
-        { battle: updatedBattle.id },
-        {
-          limit: 10,
-          sort: '-score',
-          include: ['account', 'battle'],
+      const result: IBattleGame[] = await this.repository.find({
+        where: {
+          battle: updatedBattle.id,
         },
-      );
+        join: {
+          alias: 'battleGame',
+          leftJoinAndSelect: { account: 'battleGame.account', battle: 'battleGame.battle' },
+        },
+      });
 
-      if (result.total === 2) {
+      if (result.length === 2) {
         let winner: IAccount;
         let winBattleGameId;
         let looser: IAccount;
 
-        if (result.docs[0].score > result.docs[1].score) {
-          winBattleGameId = result.docs[0].id;
-          winner = result.docs[0].account;
-          looser = result.docs[1].account;
+        if (result[0].score > result[1].score) {
+          winBattleGameId = result[0].id;
+          winner = result[0].account;
+          looser = result[1].account;
         }
 
-        if (result.docs[0].score < result.docs[1].score) {
-          winBattleGameId = result.docs[1].id;
-          winner = result.docs[1].account;
-          looser = result.docs[0].account;
+        if (result[0].score < result[1].score) {
+          winBattleGameId = result[1].id;
+          winner = result[1].account;
+          looser = result[0].account;
         }
 
         if (rejection !== 0) {
-          const winGame = _.find(result.docs, (game: any) => game.account.id !== account.id);
+          const winGame = _.find(result, (game) => game.account.id !== account.id);
           winBattleGameId = winGame.id;
           winner = winGame.account;
           looser = account;
@@ -383,7 +384,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         }
 
         if (!winner && !looser) {
-          for (const game of result.docs) {
+          for (const game of result) {
             const currency = game.battle.currency;
             const amount = game.battle.amount;
             const newBalance = game.account[currency] + amount;
@@ -444,7 +445,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       .toPromise();
 
     if (game.battle.players) {
-      const battleGames: any[] = await this.repository.find({
+      const battleGames: IBattleGame[] = await this.repository.find({
         where: {
           battle: game.battle.id,
         },
