@@ -19,7 +19,7 @@ export interface IBattleService {
 
   getById(find, account): Promise<IBattleInfoSite>;
 
-  updateOne(findDate: IBattleEntityQuery, data: IBattleUpdate): Promise<IBattle>;
+  updateOne(findDate: IBattleEntityQuery, data: IBAttleUpdate): Promise<IBattle>;
 
   ownerBattles(
     data: IBattleListEntityQuery,
@@ -41,7 +41,7 @@ export interface IBattleEntityQuery extends Partial<IBattleBase> {
   ids?: string[];
 }
 
-export interface IBattleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party' | 'players'>> {
+export interface IBAttleUpdate extends Partial<Pick<IBattleBase, 'open' | 'party' | 'players'>> {
   winner: string;
 }
 
