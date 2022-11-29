@@ -177,6 +177,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         'battleGames.finish',
         'battleGames.winner',
         'battleGames.leave',
+        'battleGames.rating',
         'account.id',
         'account.nickname',
       ])
