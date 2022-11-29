@@ -7,10 +7,10 @@ import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface
 @Entity()
 export class BattleGame extends BaseEntity implements IBattleGame {
   @ManyToOne('Battle')
-  battle: string | IBattle;
+  battle: string & IBattle;
 
   @ManyToOne('Account')
-  account: string | IAccount;
+  account: string & IAccount;
 
   @Column({ nullable: false })
   score: number;

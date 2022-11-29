@@ -24,3 +24,5 @@ export interface IAccountBase extends IWalletAddressField, IBlockedField, ILangF
 }
 
 export interface IAccount extends IEntity, IAccountBase {}
+
+export interface IAccountShort extends Pick<IAccount, 'id' | 'nickname'> {}

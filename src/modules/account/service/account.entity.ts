@@ -119,7 +119,7 @@ export class Account extends BaseEntity implements IAccount {
   @Column({ default: 0, nullable: false })
   firstGame: number;
 
-  @Column({ default: true, nullable: false })
+  @Column({ default: false, nullable: false })
   withdrawBlocked: boolean;
 
   @Column({ default: false, nullable: false })

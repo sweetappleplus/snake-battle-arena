@@ -54,11 +54,11 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     const convertedAmount = BigInt(data.amount);
 
     if (accountDb.withdrawBlocked) {
-      throw new BadRequestException('withdraw blocked');
+      throw new BadRequestException('Withdraw blocked');
     }
 
     if (accountBalance < convertedAmount) {
-      throw new BadRequestException('insufficient funds');
+      throw new BadRequestException('Insufficient funds');
     }
 
     await this.client
@@ -99,7 +99,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     const order = await this.client
       .send(SmartStatsEventPattern.WITHDRAW_BALANCE, {
         walletAddress: account.walletAddress,
-        amount: data.amount.toString(),
+        amount: BigInt(data.amount).toString(),
         commission: commission.toString(),
         currency,
       })
@@ -117,13 +117,13 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
   }
 
   async createdOrder(data: ISmartEvent): Promise<ITransaction> {
-    const { recipient: walletAddress, amount } = data.returnValues;
+    const { recipient: walletAddress, amountRecipient: amount } = data.returnValues;
 
     const accountDb: IAccount = await this.client
       .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { walletAddress } })
       .toPromise();
 
-    return await super.updateOne(
+    return super.updateOne(
       {
         status: TransactionStatusType.INIT,
         account: accountDb.id,
@@ -136,7 +136,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
   }
 
   async withdrawal(data: ISmartEvent): Promise<ITransaction> {
-    const { recipient: walletAddress, amount } = data.returnValues;
+    const { recipient: walletAddress, amountRecipient: amount } = data.returnValues;
 
     const accountDb: IAccount = await this.client
       .send(AccountPattern.UPDATE_ONE, {
@@ -147,7 +147,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       })
       .toPromise();
 
-    return await super.updateOne(
+    return super.updateOne(
       { account: accountDb.id, amount, status: TransactionStatusType.CREATED },
       {
         status: TransactionStatusType.SUCCESS,

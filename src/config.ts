@@ -52,7 +52,17 @@ export const config = () => ({
     employee: process.env.EMPLOYEE_PASSWORD_STATIC_SALT || 'gVkYp3s6v9y$B&E)H+MbQeThWmZq4t7w',
   },
   whiteListIp: [],
-  chainId: process.env.CHAIN_ID || 97,
+  chainId: _.toNumber(process.env.CHAIN_ID) || 97,
+  game: {
+    commissionOnWinnings: _.toNumber(process.env.COMMISSION_OM_WINNINGS) || 5,
+    timeoutWaitingAutoBattle: _.toNumber(process.env.TIMEOUT_WAITINNG_AUTO_BATTLE_IN_MINUTES) || 360,
+    ticketsToList: _.toNumber(process.env.TICKETS_TO_LIST) || 5,
+    hashBet: {
+      bnb: [0.004, 0.017, 0.033, 0.17, 0.33],
+      snk: [4000, 20000, 40000, 200000, 400000],
+      busd: [1, 5, 10, 50, 100],
+    },
+  },
   web3: {
     wallet: {
       address: process.env.WALLET_ADDRESS_ADMIN,

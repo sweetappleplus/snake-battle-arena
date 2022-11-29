@@ -28,12 +28,15 @@ import { TransactionType } from '../../../lib/enums/transaction.enums';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FindManyOptions } from 'typeorm/find-options/FindManyOptions';
 import { FindConditions } from 'typeorm/find-options/FindConditions';
+import { ConfigService } from '@nestjs/config';
+import { ScoreStatsPattern } from '../../../lib/enums/models/score-stats.enums';
 
 @Injectable()
 export class BattleGameService extends BaseService<IBattleGame, BattleGame> implements IBattleGameService {
   constructor(
     @Inject(BATTLE_GAME_CLIENT) protected client: ClientProxy,
     @InjectRepository(BattleGame) protected repository: Repository<BattleGame>,
+    private readonly configService: ConfigService,
   ) {
     super();
   }
@@ -134,11 +137,11 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     });
 
     if (game.start) {
-      throw new BadRequestException('game has been already started');
+      throw new BadRequestException('Game has been already started');
     }
 
     if (game.finish) {
-      throw new BadRequestException('game has been already finished');
+      throw new BadRequestException('Game has been already finished');
     }
 
     return await super.updateOne(
@@ -155,23 +158,33 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   }
 
   async score(data: IBattleGameScore): Promise<IBattleGame> {
-    const game = await this.repository.findOne({
-      id: data.id,
-      account: data.account,
-    });
+    const battleGame: IBattleGame = await this.repository.findOne(
+      {
+        id: data.id,
+        account: data.account,
+      },
+      {
+        relations: ['battle'],
+        select: ['id', 'start', 'finish', 'battle', 'score'],
+      },
+    );
 
-    if (!game.start) {
-      throw new BadRequestException('game not started yet');
+    if (!battleGame.start) {
+      throw new BadRequestException('Game not started yet');
     }
 
-    if (game.finish) {
-      throw new BadRequestException('game has been already finished');
+    if (battleGame.finish) {
+      throw new BadRequestException('Game has been already finished');
     }
 
-    const battleGame: IBattleGame = await super.findOne({
-      id: data.id,
-      account: data.account,
-    });
+    await this.client
+      .send(ScoreStatsPattern.CREATE, {
+        battle: battleGame.battle.id,
+        battleGame: battleGame.id,
+        account: data.account,
+        score: battleGame.score,
+      })
+      .toPromise();
 
     return await super.updateOne(
       {
@@ -184,7 +197,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   }
 
   async finish(data: IBattleGameFinish, account: IAccount): Promise<IBattleGame> {
-    let battleGame: any = await super.findOne(
+    let battleGame: IBattleGame = await super.findOne(
       {
         id: data.id,
         account: account.id,
@@ -195,11 +208,11 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     );
 
     if (!battleGame.start) {
-      throw new BadRequestException('game not started yet');
+      throw new BadRequestException('Game not started yet');
     }
 
     if (battleGame.finish) {
-      throw new BadRequestException('game has been already finished');
+      throw new BadRequestException('Game has been already finished');
     }
 
     const battle: IBattle = await this.client
@@ -226,7 +239,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       }
     }
 
-    battleGame = await super.updateOne(
+    await super.updateOne(
       {
         id: battleGame.id,
       },
@@ -235,9 +248,6 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         finish: true,
         duration,
         rejection,
-      },
-      {
-        include: ['battle', 'account'],
       },
     );
 
@@ -251,10 +261,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     const updatedBattle: IBattle = await this.client
       .send(BattlePattern.UPDATE_ONE, {
         query: { id: battle.id },
-        update: {
-          open: battle.players === 0 && rejection === 0,
-          players: battle.players + 1,
-        },
+        update: { open: battle.players === 0, players: battle.players + 1 },
       })
       .toPromise();
 
@@ -329,23 +336,26 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
 
           await this.client
             .send(BattlePattern.UPDATE_ONE, {
-              query: { id: battleGame.battle.id },
+              query: { id: battle.id },
               update: { winner: winner.id },
             })
             .toPromise();
 
+          const commissionPercent = this.configService.get('game.commissionOnWinnings');
+
           const totalAmount = BigInt(battle.amount) * BigInt(battle.party);
           const accountBalance = BigInt(winner[battle.currency]);
-          const newBalance = accountBalance + (totalAmount / BigInt(100)) * BigInt(90);
-          const commission = totalAmount - (totalAmount / BigInt(100)) * BigInt(90);
+          const commission = (totalAmount / BigInt(100)) * BigInt(commissionPercent);
           const amount = totalAmount - commission;
+          const newBalance = accountBalance + amount;
+          const newEarnedBalance = BigInt(winner[`e${battle.currency}`]) + BigInt(amount);
 
           await this.client
             .send(AccountPattern.UPDATE_ONE, {
               query: { id: winner.id },
               update: {
                 [battle.currency]: Number(newBalance),
-                ['e' + battle.currency]: Number(amount),
+                [`e${battle.currency}`]: Number(newEarnedBalance),
               },
             })
             .toPromise();
