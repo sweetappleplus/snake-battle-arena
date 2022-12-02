@@ -203,7 +203,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     };
   }
 
-  async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions) {
+  async listBattles(data: IBattleListEntityQuery, options: IPaginateOptions, account: IAccount) {
     const currencyBets = this.configService.get(`game.hashBet`);
     const currencyBetEnum = _.chain(currencyBets).values().flatten().value();
 
@@ -214,7 +214,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       throw new BadRequestException('The amount is incorrect');
     }
 
-    data = _.assign({ open: true }, data);
+    data = _.assign({ open: true, notCreator: account.id }, data);
 
     const sqlWhereText = this.makeSqlWhereText(data);
 
@@ -253,7 +253,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       .where(sqlWhereText, data)
       .getCount();
 
-    const pages = _.round(total / limit) || 1;
+    const pages = _.ceil(total / limit) ?? 1;
 
     return {
       docs: docs as IBattleSite[],
@@ -485,6 +485,10 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
     if (data.account) {
       sqlArray.push('battleGame.accountId = :account');
+    }
+
+    if (data.notCreator) {
+      sqlArray.push('battle.creator != :notCreator');
     }
 
     if (data.id) {
