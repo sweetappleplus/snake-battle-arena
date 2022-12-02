@@ -91,7 +91,7 @@ export class BattleGameSiteDto
 }
 
 export class BattleGameOwnerBattleSiteDto
-  extends PickType(BattleGameDto, ['id', 'score', 'winner', 'finish', 'start', 'leave'] as const)
+  extends PickType(BattleGameDto, ['id', 'score', 'winner', 'finish', 'start', 'leave', 'rating'] as const)
   implements IBattleGameOwnerBattle {
   @ApiProperty({ required: false, type: () => AccountShortDto })
   @IsNotEmpty()

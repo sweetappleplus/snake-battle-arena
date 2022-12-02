@@ -22,7 +22,7 @@ export interface IBattleGame extends IEntity, IBattleGameBase {}
 export interface IBattleGameSite extends Omit<IBattleGame, 'battle' | 'account'> {}
 
 export interface IBattleGameOwnerBattle
-  extends Pick<IBattleGameSite, 'id' | 'score' | 'winner' | 'finish' | 'start' | 'leave'> {
+  extends Pick<IBattleGameSite, 'id' | 'score' | 'winner' | 'finish' | 'start' | 'leave' | 'rating'> {
   account: IAccountShort;
 }
 
