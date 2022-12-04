@@ -15,6 +15,7 @@ import { BattlePattern } from '../../../lib/enums/models/battle.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 import * as _ from 'lodash';
 import { ConfigService } from '@nestjs/config';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class TransactionService extends BaseService<ITransaction, Transaction> implements ITransactionService {
@@ -24,6 +25,34 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     @InjectRepository(Transaction) protected repository: Repository<Transaction>,
   ) {
     super();
+  }
+
+  @Cron(CronExpression.EVERY_MINUTE)
+  async tryReCreateOrder() {
+    const limit = 10;
+    let page = 1;
+
+    while (true) {
+      const transactions: ITransaction[] = await this.repository.find({
+        where: {
+          status: TransactionStatusType.AWAIT,
+          type: TransactionType.WITHDRAW,
+        },
+        select: ['id'],
+        skip: limit * (page - 1),
+        take: limit,
+      });
+
+      if (!transactions.length) {
+        break;
+      }
+
+      for (const transaction of transactions) {
+        this.createOrder(transaction.id);
+      }
+
+      page++;
+    }
   }
 
   async create(data: ITransactionCreate) {
@@ -46,14 +75,10 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
   }
 
   async withdraw(data: ITransactionWithdraw, account: IAccount): Promise<ITransaction> {
-    const accountDb: IAccount = await this.client
-      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { id: account.id } })
-      .toPromise();
-
-    const accountBalance = BigInt(accountDb[data.currency]);
+    const accountBalance = BigInt(account[data.currency]);
     const convertedAmount = BigInt(data.amount);
 
-    if (accountDb.withdrawBlocked) {
+    if (account.withdrawBlocked) {
       throw new BadRequestException('Withdraw blocked');
     }
 
@@ -71,20 +96,6 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       })
       .toPromise();
 
-    const transaction: ITransaction = await super.create({
-      account: account.id,
-      amount: BigInt(data.amount),
-      currency: data.currency,
-      type: TransactionType.WITHDRAW,
-      status: TransactionStatusType.AWAIT,
-    });
-
-    this.createOrder(data, account, transaction);
-
-    return transaction;
-  }
-
-  async createOrder(data: ITransactionWithdraw, account: IAccount, transaction: ITransaction) {
     const commission = await this.client
       .send(BattlePattern.FIND_COMMISSION, {
         account: account.id,
@@ -92,15 +103,33 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       })
       .toPromise();
 
-    const tokens = this.configService.get('web3.tokens');
+    const transaction: ITransaction = await super.create({
+      account: account.id,
+      amount: BigInt(data.amount),
+      currency: data.currency,
+      type: TransactionType.WITHDRAW,
+      status: TransactionStatusType.AWAIT,
+      commission,
+    });
 
-    const currency = tokens[data.currency];
+    this.createOrder(transaction.id);
+
+    return transaction;
+  }
+
+  async createOrder(id: string) {
+    const transaction = await this.repository.findOne(id, {
+      relations: ['account'],
+    });
+
+    const tokens = this.configService.get('web3.tokens');
+    const currency = tokens[transaction.currency];
 
     const order = await this.client
       .send(SmartStatsEventPattern.WITHDRAW_BALANCE, {
-        walletAddress: account.walletAddress,
-        amount: BigInt(data.amount).toString(),
-        commission: commission.toString(),
+        walletAddress: transaction.account.walletAddress,
+        amount: BigInt(transaction.amount).toString(),
+        commission: BigInt(transaction.commission).toString(),
         currency,
       })
       .toPromise();

@@ -12,7 +12,7 @@ export class Transaction extends BaseEntity implements ITransaction {
   operation?: string;
 
   @ManyToOne('Account')
-  account: string | IAccount;
+  account: string & IAccount;
 
   @Column({
     transformer: {

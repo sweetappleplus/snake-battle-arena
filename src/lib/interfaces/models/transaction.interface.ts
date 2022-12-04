@@ -5,7 +5,7 @@ import { Currency } from '../../enums/common.enums';
 
 export interface ITransactionBase {
   operation?: string;
-  account: string | IAccount;
+  account: string & IAccount;
   amount: number;
   commission?: number;
   currency: Currency;
