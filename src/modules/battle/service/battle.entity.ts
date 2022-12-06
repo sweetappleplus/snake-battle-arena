@@ -23,7 +23,7 @@ export class Battle extends BaseEntity implements IBattle {
 
         return 0;
       },
-      from: (value) => _.round(value * 1e18),
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
     precision: 12,

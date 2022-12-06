@@ -17,7 +17,7 @@ export class Transaction extends BaseEntity implements ITransaction {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => _.round(value * 1e18),
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
     precision: 12,
@@ -29,7 +29,7 @@ export class Transaction extends BaseEntity implements ITransaction {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => _.round(value * 1e18),
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
     precision: 12,
@@ -50,7 +50,7 @@ export class Transaction extends BaseEntity implements ITransaction {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => _.round(value * 1e18),
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
     precision: 18,
@@ -62,7 +62,7 @@ export class Transaction extends BaseEntity implements ITransaction {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => _.round(value * 1e18),
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
     precision: 10,
@@ -76,7 +76,7 @@ export class Transaction extends BaseEntity implements ITransaction {
       to: (value: bigint) => {
         return value ? Number(value) / 1e18 : 0;
       },
-      from: (value) => _.round(value * 1e18),
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
     precision: 12,

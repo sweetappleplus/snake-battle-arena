@@ -44,19 +44,17 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
 
   @Cron(CronExpression.EVERY_MINUTE)
   async notStartedGames() {
-    let stopped = false;
-
     let limit = 10;
-    let page = 1;
+    let page = 0;
 
-    while (!stopped) {
+    while (true) {
       const fullOptions: FindManyOptions<BattleGame> = {
         where: {
           start: false,
           finish: false,
           createDate: LessThan(moment().subtract(15, 'minutes').toDate()),
         },
-        skip: limit * (page - 1),
+        skip: limit * page,
         take: limit,
         join: {
           alias: 'battleGame',
@@ -65,34 +63,32 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       };
 
       const games: IBattleGame[] = await this.repository.find(fullOptions);
+
+      if (!games.length) {
+        break;
+      }
 
       for (const game of games) {
         await this.makeLeave(game, true);
       }
 
       page += 1;
-      if (!games.length) {
-        stopped = !games.length;
-        page = 1;
-      }
     }
   }
 
   @Cron(CronExpression.EVERY_MINUTE)
   async notFinishGames() {
-    let stopped = false;
-
     let limit = 10;
-    let page = 1;
+    let page = 0;
 
-    while (!stopped) {
+    while (true) {
       const fullOptions: FindManyOptions<BattleGame> = {
         where: {
           start: true,
           finish: false,
           start_time: LessThan(moment().subtract(15, 'minutes').toDate()),
         },
-        skip: limit * (page - 1),
+        skip: limit * page,
         take: limit,
         join: {
           alias: 'battleGame',
@@ -101,15 +97,16 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       };
 
       const games: IBattleGame[] = await this.repository.find(fullOptions);
+
+      if (!games.length) {
+        break;
+      }
+
       for (const game of games) {
         await this.makeLeave(game);
       }
 
       page += 1;
-      if (!games.length) {
-        stopped = !games.length;
-        page = 1;
-      }
     }
   }
 

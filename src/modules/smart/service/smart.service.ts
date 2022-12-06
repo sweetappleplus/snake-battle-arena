@@ -63,7 +63,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
         }
 
         const block = await this.web3.eth.getBlock('latest');
-        const gasLimit = Math.round(block.gasLimit / block.transactions.length);
+        const gasLimit = _.round(block.gasLimit / block.transactions.length);
 
         const tx = {
           gas: gasLimit || 500000,

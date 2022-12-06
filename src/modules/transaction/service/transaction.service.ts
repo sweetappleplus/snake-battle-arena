@@ -30,7 +30,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
   @Cron(CronExpression.EVERY_30_MINUTES)
   async tryReCreateOrder() {
     const limit = 10;
-    let page = 1;
+    let page = 0;
 
     while (true) {
       const transactions: ITransaction[] = await this.repository.find({
@@ -39,7 +39,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
           type: TransactionType.WITHDRAW,
         },
         select: ['id'],
-        skip: limit * (page - 1),
+        skip: limit * page,
         take: limit,
       });
 
@@ -178,26 +178,33 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { walletAddress } })
       .toPromise();
 
-    const countNotFinishedTransactions: number = await this.repository.count({
-      account: accountDb.id,
-      status: Not(TransactionStatusType.SUCCESS),
-      type: TransactionType.WITHDRAW,
-    });
-
-    await this.client
-      .send(AccountPattern.UPDATE_ONE, {
-        query: { id: accountDb.id },
-        update: {
-          withdrawBlocked: countNotFinishedTransactions > 1,
-        },
-      })
-      .toPromise();
-
-    return super.updateOne(
+    const transaction = await super.updateOne(
       { account: accountDb.id, amount, status: TransactionStatusType.CREATED },
       {
         status: TransactionStatusType.SUCCESS,
       },
     );
+
+    const existsTransaction: ITransaction = await this.repository.findOne(
+      {
+        account: accountDb.id,
+        status: Not(TransactionStatusType.SUCCESS),
+        type: TransactionType.WITHDRAW,
+      },
+      {
+        select: ['id'],
+      },
+    );
+
+    await this.client
+      .send(AccountPattern.UPDATE_ONE, {
+        query: { id: accountDb.id },
+        update: {
+          withdrawBlocked: _.isUndefined(existsTransaction),
+        },
+      })
+      .toPromise();
+
+    return transaction;
   }
 }
