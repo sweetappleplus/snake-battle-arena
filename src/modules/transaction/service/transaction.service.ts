@@ -4,7 +4,7 @@ import { ITransaction } from '../../../lib/interfaces/models/transaction.interfa
 import { Transaction } from './transaction.entity';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import { TRANSACTION_CLIENT } from '../transaction.constants';
 import { ITransactionCreate, ITransactionService, ITransactionWithdraw } from './transaction.service.interface';
 import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
@@ -15,6 +15,7 @@ import { BattlePattern } from '../../../lib/enums/models/battle.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 import * as _ from 'lodash';
 import { ConfigService } from '@nestjs/config';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class TransactionService extends BaseService<ITransaction, Transaction> implements ITransactionService {
@@ -26,6 +27,34 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     super();
   }
 
+  @Cron(CronExpression.EVERY_30_MINUTES)
+  async tryReCreateOrder() {
+    const limit = 10;
+    let page = 0;
+
+    while (true) {
+      const transactions: ITransaction[] = await this.repository.find({
+        where: {
+          status: TransactionStatusType.AWAIT,
+          type: TransactionType.WITHDRAW,
+        },
+        select: ['id'],
+        skip: limit * page,
+        take: limit,
+      });
+
+      if (!transactions.length) {
+        break;
+      }
+
+      for (const transaction of transactions) {
+        await this.createOrder(transaction.id);
+      }
+
+      page++;
+    }
+  }
+
   async create(data: ITransactionCreate) {
     return super.create(data);
   }
@@ -35,6 +64,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     let currency = _.findKey(tokens, (contract: string) => contract === data.returnValues.currency);
 
     if (!currency) currency = 'bnb';
+    const { bnb, snk, busd } = account;
 
     return super.create({
       operation: data.transactionHash,
@@ -42,18 +72,17 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       amount: BigInt(data.returnValues.amount),
       currency,
       type: TransactionType.REPLENISH,
+      bnb,
+      snk,
+      busd,
     });
   }
 
   async withdraw(data: ITransactionWithdraw, account: IAccount): Promise<ITransaction> {
-    const accountDb: IAccount = await this.client
-      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { id: account.id } })
-      .toPromise();
-
-    const accountBalance = BigInt(accountDb[data.currency]);
+    const accountBalance = BigInt(account[data.currency]);
     const convertedAmount = BigInt(data.amount);
 
-    if (accountDb.withdrawBlocked) {
+    if (account.withdrawBlocked) {
       throw new BadRequestException('Withdraw blocked');
     }
 
@@ -61,7 +90,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       throw new BadRequestException('Insufficient funds');
     }
 
-    await this.client
+    const { bnb, snk, busd } = await this.client
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: account.id },
         update: {
@@ -71,20 +100,6 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       })
       .toPromise();
 
-    const transaction: ITransaction = await super.create({
-      account: account.id,
-      amount: BigInt(data.amount),
-      currency: data.currency,
-      type: TransactionType.WITHDRAW,
-      status: TransactionStatusType.AWAIT,
-    });
-
-    this.createOrder(data, account, transaction);
-
-    return transaction;
-  }
-
-  async createOrder(data: ITransactionWithdraw, account: IAccount, transaction: ITransaction) {
     const commission = await this.client
       .send(BattlePattern.FIND_COMMISSION, {
         account: account.id,
@@ -92,15 +107,36 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       })
       .toPromise();
 
-    const tokens = this.configService.get('web3.tokens');
+    const transaction: ITransaction = await super.create({
+      account: account.id,
+      amount: BigInt(data.amount),
+      currency: data.currency,
+      type: TransactionType.WITHDRAW,
+      status: TransactionStatusType.AWAIT,
+      commission,
+      bnb,
+      snk,
+      busd,
+    });
 
-    const currency = tokens[data.currency];
+    this.createOrder(transaction.id);
+
+    return transaction;
+  }
+
+  async createOrder(id: string) {
+    const transaction = await this.repository.findOne(id, {
+      relations: ['account'],
+    });
+
+    const tokens = this.configService.get('web3.tokens');
+    const currency = tokens[transaction.currency];
 
     const order = await this.client
       .send(SmartStatsEventPattern.WITHDRAW_BALANCE, {
-        walletAddress: account.walletAddress,
-        amount: BigInt(data.amount).toString(),
-        commission: commission.toString(),
+        walletAddress: transaction.account.walletAddress,
+        amount: BigInt(transaction.amount).toString(),
+        commission: BigInt(transaction.commission).toString(),
         currency,
       })
       .toPromise();
@@ -139,19 +175,36 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     const { recipient: walletAddress, amountRecipient: amount } = data.returnValues;
 
     const accountDb: IAccount = await this.client
-      .send(AccountPattern.UPDATE_ONE, {
-        query: { walletAddress },
-        update: {
-          withdrawBlocked: false,
-        },
-      })
+      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { walletAddress } })
       .toPromise();
 
-    return super.updateOne(
+    const transaction = await super.updateOne(
       { account: accountDb.id, amount, status: TransactionStatusType.CREATED },
       {
         status: TransactionStatusType.SUCCESS,
       },
     );
+
+    const existsTransaction: ITransaction = await this.repository.findOne(
+      {
+        account: accountDb.id,
+        status: Not(TransactionStatusType.SUCCESS),
+        type: TransactionType.WITHDRAW,
+      },
+      {
+        select: ['id'],
+      },
+    );
+
+    await this.client
+      .send(AccountPattern.UPDATE_ONE, {
+        query: { id: accountDb.id },
+        update: {
+          withdrawBlocked: _.isEmpty(existsTransaction),
+        },
+      })
+      .toPromise();
+
+    return transaction;
   }
 }

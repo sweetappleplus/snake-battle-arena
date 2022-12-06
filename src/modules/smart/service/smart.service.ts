@@ -32,7 +32,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     await super.onApplicationBootstrap();
   }
 
-  async withdraw(data: ISmartWithdraw) {
+  async createOrder(data: ISmartWithdraw) {
     const ownerAddress = this.configService.get('web3.wallet.address');
     const ownerPrivateKey = this.configService.get('web3.wallet.privateKey');
 
@@ -47,14 +47,10 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       },
     );
 
+    this.logger.log(data);
+
     const { walletAddress, amount, commission, currency } = data;
 
-    // console.log('walletAddress', walletAddress);
-    // console.log('amount', amount);
-    // console.log('ownerAddress', ownerAddress);
-    // console.log('commission', commission);
-    // console.log('currency', currency);
-    //
     let order;
     let encoded;
 
@@ -66,28 +62,29 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission).encodeABI();
         }
 
-        // console.log('encoded', encoded);
-        // const block = await this.web3.eth.getBlock('latest');
-        // const gasLimit = Math.round(block.gasLimit / block.transactions.length);
-        // console.log('gasLimit', gasLimit);
+        const block = await this.web3.eth.getBlock('latest');
+        const gasLimit = _.round(block.gasLimit / block.transactions.length);
+
         const tx = {
-          // gas: gasLimit || 500000,
-          gas: 500000,
+          gas: gasLimit || 500000,
           gasPrice: 15000000000,
           to: contracts[SmartEventContractType.SNAKE_BATTLE],
-          // to: walletAddress,
           data: encoded,
         };
 
-        // console.log('tx', tx);
+        this.logger.log(tx);
 
         const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
-        // console.log('signed', signed);
         order = await this.web3.eth.sendSignedTransaction(signed.rawTransaction);
-        // console.log('order', order);
         await new Promise((resolve) => setTimeout(resolve, 1000));
       } catch (e) {
-        // console.log('e', e);
+        const stringError = stringify(e);
+        this.logger.error(
+          `ERROR: ${JSON.stringify(e)}.\n` +
+            'Service: smart-stats\n' +
+            'Method: createOrder.\n' +
+            `Exception:${stringError === '{}' ? e : stringError}`,
+        );
       }
     }
     return order;
@@ -111,15 +108,13 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
         }
 
         if (fromBlock !== toBlock && fromBlock < toBlock) {
-          // console.log('fromBlock', fromBlock);
-          // console.log('toBlock', toBlock);
           await Promise.all(
             _.map(_.keys(contracts), async (name) => {
               const contract = new this.web3.eth.Contract(abis[name], contracts[name]);
               const smarts = await contract.getPastEvents('AllEvents', { fromBlock, toBlock });
               if (smarts?.length) {
                 for (const smart of smarts) {
-                  // console.log('smart', smart);
+                  this.logger.log(smart);
                   if (_.includes(_.values(SmartEventType), smart.event)) {
                     this.client.emit(SmartStatsEventPattern.NEW, smart).toPromise();
                   }

@@ -52,3 +52,9 @@ export interface IBattleGameScore extends IIdField {
 export interface IBattleGameFinish extends IIdField {
   score: string;
 }
+
+export interface ICheckWinner {
+  battleId?: string;
+  account: IAccount;
+  rejection?: number;
+}

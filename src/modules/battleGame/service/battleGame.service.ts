@@ -17,6 +17,7 @@ import {
   IBattleGameService,
   IBattleGameStart,
   IBattleGameUpdate,
+  ICheckWinner,
 } from './battleGame.service.interface';
 import { IBattle } from '../../../lib/interfaces/models/battle.interface';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
@@ -43,19 +44,17 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
 
   @Cron(CronExpression.EVERY_MINUTE)
   async notStartedGames() {
-    let stopped = false;
-
     let limit = 10;
-    let page = 1;
+    let page = 0;
 
-    while (!stopped) {
+    while (true) {
       const fullOptions: FindManyOptions<BattleGame> = {
         where: {
           start: false,
           finish: false,
           createDate: LessThan(moment().subtract(15, 'minutes').toDate()),
         },
-        skip: limit * (page - 1),
+        skip: limit * page,
         take: limit,
         join: {
           alias: 'battleGame',
@@ -63,35 +62,33 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         },
       };
 
-      const games: any = await this.repository.find(fullOptions);
+      const games: IBattleGame[] = await this.repository.find(fullOptions);
+
+      if (!games.length) {
+        break;
+      }
 
       for (const game of games) {
-        await this.makeLeave(game);
+        await this.makeLeave(game, true);
       }
 
       page += 1;
-      if (!games.length) {
-        stopped = !games.length;
-        page = 1;
-      }
     }
   }
 
   @Cron(CronExpression.EVERY_MINUTE)
   async notFinishGames() {
-    let stopped = false;
-
     let limit = 10;
-    let page = 1;
+    let page = 0;
 
-    while (!stopped) {
+    while (true) {
       const fullOptions: FindManyOptions<BattleGame> = {
         where: {
           start: true,
           finish: false,
           start_time: LessThan(moment().subtract(15, 'minutes').toDate()),
         },
-        skip: limit * (page - 1),
+        skip: limit * page,
         take: limit,
         join: {
           alias: 'battleGame',
@@ -99,16 +96,17 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         },
       };
 
-      const games: any = await this.repository.find(fullOptions);
+      const games: IBattleGame[] = await this.repository.find(fullOptions);
+
+      if (!games.length) {
+        break;
+      }
+
       for (const game of games) {
         await this.makeLeave(game);
       }
 
       page += 1;
-      if (!games.length) {
-        stopped = !games.length;
-        page = 1;
-      }
     }
   }
 
@@ -251,13 +249,6 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       },
     );
 
-    await this.client
-      .send(AccountPattern.UPDATE_ONE, {
-        query: { id: account.id },
-        update: { inGame: false },
-      })
-      .toPromise();
-
     const updatedBattle: IBattle = await this.client
       .send(BattlePattern.UPDATE_ONE, {
         query: { id: battle.id },
@@ -272,143 +263,14 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
           update: {
             loses: account.loses + 1,
             rating: account.rating - 25,
+            inGame: false,
           },
         })
         .toPromise();
     }
 
     if (updatedBattle.players === 2) {
-      const result: any = await super.find(
-        { battle: updatedBattle.id },
-        {
-          limit: 10,
-          sort: '-score',
-          include: ['account', 'battle'],
-        },
-      );
-
-      if (result.total === 2) {
-        let winner: IAccount;
-        let winBattleGameId;
-        let looser: IAccount;
-
-        if (result.docs[0].score > result.docs[1].score) {
-          winBattleGameId = result.docs[0].id;
-          winner = result.docs[0].account;
-          looser = result.docs[1].account;
-        }
-
-        if (result.docs[0].score < result.docs[1].score) {
-          winBattleGameId = result.docs[1].id;
-          winner = result.docs[1].account;
-          looser = result.docs[0].account;
-        }
-
-        if (rejection !== 0) {
-          const winGame = _.find(result.docs, (game: any) => game.account.id !== account.id);
-          winBattleGameId = winGame.id;
-          winner = winGame.account;
-          looser = account;
-        }
-
-        if (winner) {
-          await this.client
-            .send(AccountPattern.UPDATE_ONE, {
-              query: { id: winner.id },
-              update: {
-                wins: winner.wins + 1,
-                rating: winner.rating + 25,
-              },
-            })
-            .toPromise();
-
-          await super.updateOne(
-            {
-              id: winBattleGameId,
-            },
-            {
-              winner: true,
-            },
-            {
-              include: ['battle', 'account'],
-            },
-          );
-
-          await this.client
-            .send(BattlePattern.UPDATE_ONE, {
-              query: { id: battle.id },
-              update: { winner: winner.id },
-            })
-            .toPromise();
-
-          const commissionPercent = this.configService.get('game.commissionOnWinnings');
-
-          const totalAmount = BigInt(battle.amount) * BigInt(battle.party);
-          const accountBalance = BigInt(winner[battle.currency]);
-          const commission = (totalAmount / BigInt(100)) * BigInt(commissionPercent);
-          const amount = totalAmount - commission;
-          const newBalance = accountBalance + amount;
-          const newEarnedBalance = BigInt(winner[`e${battle.currency}`]) + BigInt(amount);
-
-          await this.client
-            .send(AccountPattern.UPDATE_ONE, {
-              query: { id: winner.id },
-              update: {
-                [battle.currency]: Number(newBalance),
-                [`e${battle.currency}`]: Number(newEarnedBalance),
-              },
-            })
-            .toPromise();
-
-          await this.client
-            .send(TransactionPattern.CREATE, {
-              account: winner.id,
-              amount: Number(amount),
-              currency: battle.currency,
-              commission: Number(commission),
-              type: TransactionType.REWARD,
-            })
-            .toPromise();
-        }
-        if (looser) {
-          await this.client
-            .send(AccountPattern.UPDATE_ONE, {
-              query: { id: looser.id },
-              update: {
-                loses: looser.loses + 1,
-                rating: looser.rating - 25,
-              },
-            })
-            .toPromise();
-        }
-
-        if (!winner && !looser) {
-          for (const game of result.docs) {
-            const currency = game.battle.currency;
-            const amount = game.battle.amount;
-            const newBalance = game.account[currency] + amount;
-
-            await this.client
-              .send(AccountPattern.UPDATE_ONE, {
-                query: { id: game.account.id },
-                update: {
-                  [currency]: Number(newBalance),
-                },
-              })
-              .toPromise();
-
-            await this.client
-              .send(TransactionPattern.CREATE, {
-                account: game.account.id,
-                amount: Number(amount),
-                currency: currency,
-                commission: 0,
-                type: TransactionType.REFUND,
-              })
-              .toPromise();
-          }
-        }
-      }
+      await this.checkWinner({ battleId: updatedBattle.id, account, rejection });
     }
 
     return super.findOne(
@@ -421,43 +283,53 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     );
   }
 
-  protected async makeLeave(game) {
-    await super.updateOne(
-      {
-        id: game.id,
-      },
-      {
-        finish: true,
-        leave: true,
-      },
-    );
+  protected async checkWinner(params: ICheckWinner) {
+    const { battleId, account } = params;
+    const rejection = params.rejection ?? 0;
 
     await this.client
       .send(AccountPattern.UPDATE_ONE, {
-        query: { id: game.account.id },
-        update: {
-          inGame: false,
-          loses: game.account.loses + 1,
-          rating: game.account.rating - 25,
-        },
+        query: { id: account.id },
+        update: { inGame: false },
       })
       .toPromise();
 
-    if (game.battle.players) {
-      const battleGames: any[] = await this.repository.find({
-        where: {
-          battle: game.battle.id,
-        },
-        join: {
-          alias: 'battleGame',
-          leftJoinAndSelect: { account: 'battleGame.account', battle: 'battleGame.battle' },
-        },
-      });
+    const result: IBattleGame[] = await this.repository.find({
+      where: {
+        battle: battleId,
+      },
+      join: {
+        alias: 'battleGame',
+        leftJoinAndSelect: { account: 'battleGame.account', battle: 'battleGame.battle' },
+      },
+    });
 
-      const winGame = _.find(battleGames, { finish: true, leave: false });
-      if (winGame) {
-        const winner = winGame.account;
+    if (result.length === 2) {
+      let winner: IAccount;
+      let winBattleGameId;
+      let looser: IAccount;
 
+      if (result[0].score > result[1].score) {
+        winBattleGameId = result[0].id;
+        winner = result[0].account;
+        looser = result[1].account;
+      }
+
+      if (result[0].score < result[1].score) {
+        winBattleGameId = result[1].id;
+        winner = result[1].account;
+        looser = result[0].account;
+      }
+
+      if (rejection !== 0) {
+        const winGame = _.find(result, (game) => game.account.id !== account.id);
+        const looseGame = _.find(result, (game) => game.account.id === account.id);
+        winBattleGameId = winGame.id;
+        winner = winGame.account;
+        looser = looseGame.account;
+      }
+
+      if (winner) {
         await this.client
           .send(AccountPattern.UPDATE_ONE, {
             query: { id: winner.id },
@@ -470,32 +342,35 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
 
         await super.updateOne(
           {
-            id: winGame.id,
+            id: winBattleGameId,
           },
           {
             winner: true,
           },
         );
 
-        const battle = await this.client
+        const battle: IBattle = await this.client
           .send(BattlePattern.UPDATE_ONE, {
-            query: { id: winGame.battle.id },
+            query: { id: battleId },
             update: { winner: winner.id },
           })
           .toPromise();
 
+        const commissionPercent = this.configService.get('game.commissionOnWinnings');
+
         const totalAmount = BigInt(battle.amount) * BigInt(battle.party);
         const accountBalance = BigInt(winner[battle.currency]);
-        const newBalance = accountBalance + (totalAmount / BigInt(100)) * BigInt(90);
-        const commission = totalAmount - (totalAmount / BigInt(100)) * BigInt(90);
+        const commission = (totalAmount / BigInt(100)) * BigInt(commissionPercent);
         const amount = totalAmount - commission;
+        const newBalance = accountBalance + amount;
+        const newEarnedBalance = BigInt(winner[`e${battle.currency}`]) + BigInt(amount);
 
-        await this.client
+        const { bnb, snk, busd } = await this.client
           .send(AccountPattern.UPDATE_ONE, {
             query: { id: winner.id },
             update: {
               [battle.currency]: Number(newBalance),
-              ['e' + battle.currency]: Number(amount),
+              [`e${battle.currency}`]: Number(newEarnedBalance),
             },
           })
           .toPromise();
@@ -507,9 +382,81 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
             currency: battle.currency,
             commission: Number(commission),
             type: TransactionType.REWARD,
+            bnb,
+            snk,
+            busd,
           })
           .toPromise();
       }
+      if (looser) {
+        await this.client
+          .send(AccountPattern.UPDATE_ONE, {
+            query: { id: looser.id },
+            update: {
+              loses: looser.loses + 1,
+              rating: looser.rating - 25,
+            },
+          })
+          .toPromise();
+      }
+
+      if (!winner && !looser) {
+        for (const game of result) {
+          const currency = game.battle.currency;
+          const amount = game.battle.amount;
+          const newBalance = game.account[currency] + amount;
+
+          const { bnb, snk, busd } = await this.client
+            .send(AccountPattern.UPDATE_ONE, {
+              query: { id: game.account.id },
+              update: {
+                [currency]: Number(newBalance),
+              },
+            })
+            .toPromise();
+
+          await this.client
+            .send(TransactionPattern.CREATE, {
+              account: game.account.id,
+              amount: Number(amount),
+              currency: currency,
+              commission: 0,
+              type: TransactionType.REFUND,
+              bnb,
+              snk,
+              busd,
+            })
+            .toPromise();
+        }
+      }
+    }
+  }
+
+  protected async makeLeave(game, notStarted?) {
+    await super.updateOne(
+      {
+        id: game.id,
+      },
+      {
+        finish: true,
+        leave: true,
+        rejection: 3,
+      },
+    );
+
+    if (!game.battle.players || notStarted) {
+      await this.client
+        .send(AccountPattern.UPDATE_ONE, {
+          query: { id: game.account.id },
+          update: {
+            inGame: false,
+            loses: game.account.loses + 1,
+            rating: game.account.rating - 25,
+          },
+        })
+        .toPromise();
+    } else {
+      await this.checkWinner({ battleId: game.battle.id, account: game.account, rejection: 3 });
     }
   }
 

@@ -1,5 +1,5 @@
 export interface ISmartService {
-  withdraw(data: ISmartWithdraw): Promise<any>;
+  createOrder(data: ISmartWithdraw): Promise<any>;
 }
 
 export interface ISmartWithdraw {

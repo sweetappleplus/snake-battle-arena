@@ -17,7 +17,9 @@ export interface ITransactionService {
   withdraw(data: ITransactionWithdraw, account: IAccount): Promise<ITransaction>;
 }
 
-export interface ITransactionCreate extends ITransactionBase {}
+export interface ITransactionCreate extends Omit<ITransactionBase, 'account'> {
+  account: string;
+}
 
 export interface ITransactionWithdraw {
   currency: Currency;

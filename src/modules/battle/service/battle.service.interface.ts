@@ -27,7 +27,11 @@ export interface IBattleService {
     account: IAccount,
   ): Promise<IPaginateResult<IBattleOwnerSite>>;
 
-  listBattles(data: IBattleListEntityQuery, options: IPaginateOptions): Promise<IPaginateResult<IBattleSite>>;
+  listBattles(
+    data: IBattleListEntityQuery,
+    options: IPaginateOptions,
+    account: IAccount,
+  ): Promise<IPaginateResult<IBattleSite>>;
 
   count?(data: IBattleEntityQuery): Promise<ICountResult>;
 
@@ -63,6 +67,7 @@ export interface IBattleSqlQuery {
   currencies?: Currency[];
   open?: boolean;
   account?: string;
+  notCreator?: string;
   leave?: boolean;
 }
 

@@ -23,7 +23,7 @@ export class BattleSiteController {
   @AccountMethod({ response: { status: 201, type: BattleSiteDto } })
   async battleList(@Req() req: Request, @Query() dto: BattlePaginateDto): Promise<IPaginateResult<IBattleSite>> {
     const { model, paginate } = queryPaginateParser(dto, BattleQueryDto);
-    const result = await this.service.listBattles(model, paginate);
+    const result = await this.service.listBattles(model, paginate, req.account as Account);
     return paginatePlainToClass(BattleSiteDto, result);
   }
 
