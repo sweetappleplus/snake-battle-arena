@@ -28,7 +28,7 @@ export class Account extends BaseEntity implements IAccount {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => value * 1e18,
+      from: (value) => _.round(value * 1e18),
     },
     type: 'decimal',
     precision: 18,
@@ -40,7 +40,7 @@ export class Account extends BaseEntity implements IAccount {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => value * 1e18,
+      from: (value) => _.round(value * 1e18),
     },
     type: 'decimal',
     precision: 18,
@@ -52,7 +52,7 @@ export class Account extends BaseEntity implements IAccount {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => value * 1e18,
+      from: (value) => _.round(value * 1e18),
     },
     type: 'decimal',
     precision: 10,
@@ -64,7 +64,7 @@ export class Account extends BaseEntity implements IAccount {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => value * 1e18,
+      from: (value) => _.round(value * 1e18),
     },
     type: 'decimal',
     precision: 10,
@@ -78,7 +78,7 @@ export class Account extends BaseEntity implements IAccount {
       to: (value: bigint) => {
         return value ? Number(value) / 1e18 : 0;
       },
-      from: (value) => value * 1e18,
+      from: (value) => _.round(value * 1e18),
     },
     type: 'decimal',
     precision: 12,
@@ -92,7 +92,7 @@ export class Account extends BaseEntity implements IAccount {
       to: (value: bigint) => {
         return value ? Number(value) / 1e18 : 0;
       },
-      from: (value) => value * 1e18,
+      from: (value) => _.round(value * 1e18),
     },
     type: 'decimal',
     precision: 12,
