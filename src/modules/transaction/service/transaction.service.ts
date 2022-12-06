@@ -200,7 +200,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: accountDb.id },
         update: {
-          withdrawBlocked: _.isUndefined(existsTransaction),
+          withdrawBlocked: _.isEmpty(existsTransaction),
         },
       })
       .toPromise();
