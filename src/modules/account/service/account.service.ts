@@ -130,19 +130,14 @@ export class AccountService extends BaseService<IAccount, Account> implements IA
     if (!currency) currency = 'bnb';
 
     if (account) {
-      try {
-        return super.updateOne(
-          {
-            walletAddress: data.returnValues.sender,
-          },
-          {
-            [currency]: BigInt(account[currency]) + BigInt(data.returnValues.amount),
-          },
-        );
-      } catch (e) {
-        // console.log('e', e);
-        // throw new Error('asd');
-      }
+      return super.updateOne(
+        {
+          walletAddress: data.returnValues.sender,
+        },
+        {
+          [currency]: BigInt(account[currency]) + BigInt(data.returnValues.amount),
+        },
+      );
     } else {
       const count = await this.repository.count();
       return super.create({

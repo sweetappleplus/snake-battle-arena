@@ -47,6 +47,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       },
     );
 
+    this.logger.log(data);
+
     const { walletAddress, amount, commission, currency } = data;
 
     let order;
@@ -69,6 +71,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           to: contracts[SmartEventContractType.SNAKE_BATTLE],
           data: encoded,
         };
+
+        this.logger.log(tx);
 
         const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
         order = await this.web3.eth.sendSignedTransaction(signed.rawTransaction);

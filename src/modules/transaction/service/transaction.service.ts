@@ -4,7 +4,7 @@ import { ITransaction } from '../../../lib/interfaces/models/transaction.interfa
 import { Transaction } from './transaction.entity';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import { TRANSACTION_CLIENT } from '../transaction.constants';
 import { ITransactionCreate, ITransactionService, ITransactionWithdraw } from './transaction.service.interface';
 import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
@@ -64,6 +64,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     let currency = _.findKey(tokens, (contract: string) => contract === data.returnValues.currency);
 
     if (!currency) currency = 'bnb';
+    const { bnb, snk, busd } = account;
 
     return super.create({
       operation: data.transactionHash,
@@ -71,6 +72,9 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       amount: BigInt(data.returnValues.amount),
       currency,
       type: TransactionType.REPLENISH,
+      bnb,
+      snk,
+      busd,
     });
   }
 
@@ -86,7 +90,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       throw new BadRequestException('Insufficient funds');
     }
 
-    await this.client
+    const { bnb, snk, busd } = await this.client
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: account.id },
         update: {
@@ -110,6 +114,9 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       type: TransactionType.WITHDRAW,
       status: TransactionStatusType.AWAIT,
       commission,
+      bnb,
+      snk,
+      busd,
     });
 
     this.createOrder(transaction.id);
@@ -168,10 +175,20 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     const { recipient: walletAddress, amountRecipient: amount } = data.returnValues;
 
     const accountDb: IAccount = await this.client
+      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { walletAddress } })
+      .toPromise();
+
+    const countNotFinishedTransactions: number = await this.repository.count({
+      account: accountDb.id,
+      status: Not(TransactionStatusType.SUCCESS),
+      type: TransactionType.WITHDRAW,
+    });
+
+    await this.client
       .send(AccountPattern.UPDATE_ONE, {
-        query: { walletAddress },
+        query: { id: accountDb.id },
         update: {
-          withdrawBlocked: false,
+          withdrawBlocked: countNotFinishedTransactions > 1,
         },
       })
       .toPromise();
