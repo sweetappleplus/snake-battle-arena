@@ -75,12 +75,17 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         await this.repository.update(battle.id, {
           open: false,
         });
+
+        const accountDb: IAccount = await this.client
+          .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { id: battle.creator.id } })
+          .toPromise();
+
         const currency = battle.currency;
         const amount = BigInt(battle.amount);
-        const accountBalance = BigInt(battle.creator[currency]);
+        const accountBalance = BigInt(accountDb[currency]);
         const newBalance = accountBalance + amount;
 
-        await this.client
+        const { bnb, snk, busd } = await this.client
           .send(AccountPattern.UPDATE_ONE, {
             query: { id: battle.creator.id },
             update: {
@@ -96,6 +101,9 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
             currency: currency,
             commission: 0,
             type: TransactionType.REFUND,
+            bnb,
+            snk,
+            busd,
           })
           .toPromise();
       }
@@ -351,7 +359,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     const ticketsToList = this.configService.get('game.ticketsToList');
     const tickets = accountDb.tickets >= ticketsToList ? ticketsToList : accountDb.tickets + 1;
 
-    await this.client
+    const { bnb, snk, busd } = await this.client
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: account.id },
         update: {
@@ -371,6 +379,9 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         currency: data.currency,
         commission: 0,
         type: TransactionType.BET,
+        bnb,
+        snk,
+        busd,
       })
       .toPromise();
 
@@ -432,7 +443,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { id: data.account.id } })
       .toPromise();
 
-    await this.client
+    const { bnb, snk, busd } = await this.client
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: data.account.id },
         update: {
@@ -440,6 +451,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
             games: 1,
             listGame: 1,
           },
+          [battle.currency]: Number(accountBalance - convertedAmount),
           games: accountDb.games + 1,
           listGame: accountDb.listGame + 1,
           inGame: true,
@@ -455,6 +467,9 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         currency: battle.currency,
         commission: 0,
         type: TransactionType.BET,
+        bnb,
+        snk,
+        busd,
       })
       .toPromise();
 
@@ -474,7 +489,10 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         await super.updateOne({ id: battle.id }, { commission: true });
       }
 
-      return _.reduce(battles, (memo, value) => (memo += value.amount * value.party * 0.1), 0);
+      const commissionPercent = this.configService.get('game.commissionOnWinnings');
+      const coefficient = commissionPercent / 100;
+
+      return _.reduce(battles, (memo, value) => (memo += value.amount * value.party * coefficient), 0);
     }
 
     return 0;
