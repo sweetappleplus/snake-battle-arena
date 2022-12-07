@@ -443,12 +443,18 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       },
     );
 
+    await this.client
+      .send(AccountPattern.UPDATE_ONE, {
+        query: { id: game.account.id },
+        update: { inGame: false },
+      })
+      .toPromise();
+
     if (!game.battle.players || notStarted) {
       await this.client
         .send(AccountPattern.UPDATE_ONE, {
           query: { id: game.account.id },
           update: {
-            inGame: false,
             loses: game.account.loses + 1,
             rating: game.account.rating - 25,
           },
