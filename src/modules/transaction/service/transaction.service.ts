@@ -27,10 +27,10 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     super();
   }
 
-  @Cron(CronExpression.EVERY_30_MINUTES)
+  @Cron(CronExpression.EVERY_30_SECONDS)
   async tryReCreateOrder() {
     const limit = 10;
-    let page = 0;
+    let page = 1;
 
     while (true) {
       const transactions: ITransaction[] = await this.repository.find({
@@ -39,7 +39,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
           type: TransactionType.WITHDRAW,
         },
         select: ['id'],
-        skip: limit * page,
+        skip: limit * (page - 1),
         take: limit,
       });
 
@@ -200,7 +200,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: accountDb.id },
         update: {
-          withdrawBlocked: _.isEmpty(existsTransaction),
+          withdrawBlocked: !_.isEmpty(existsTransaction),
         },
       })
       .toPromise();

@@ -51,7 +51,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
     const timeoutWaitingAutoBattle = this.configService.get('game.timeoutWaitingAutoBattle');
 
     let limit = 10;
-    let page = 0;
+    let page = 1;
 
     while (true) {
       const fullOptions: FindManyOptions<Battle> = {
@@ -61,7 +61,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
         },
         relations: ['creator'],
         select: ['id', 'currency', 'amount', 'creator'],
-        skip: limit * page,
+        skip: limit * (page - 1),
         take: limit,
       };
 
@@ -161,9 +161,9 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
     const sqlWhereText = this.makeSqlWhereText(data);
 
-    const page = options.page ?? 0;
+    const page = options.page ?? 1;
     const limit = options.limit ?? 10;
-    const offset = limit * page;
+    const offset = limit * (page - 1);
 
     const docs = await this.repository
       .createQueryBuilder('battle')
@@ -200,7 +200,7 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
       .where(sqlWhereText, { ...data, account: account.id })
       .getCount();
 
-    const pages = _.round(total / limit) || 1;
+    const pages = _.ceil(total / limit) || 1;
 
     return {
       docs: docs as IBattleOwnerSite[],
@@ -226,9 +226,9 @@ export class BattleService extends BaseService<IBattle, Battle> implements IBatt
 
     const sqlWhereText = this.makeSqlWhereText(data);
 
-    const page = options.page ?? 0;
+    const page = options.page ?? 1;
     const limit = options.limit ?? 10;
-    const offset = limit * page;
+    const offset = limit * (page - 1);
 
     const docsDb = await this.repository
       .createQueryBuilder('battle')
