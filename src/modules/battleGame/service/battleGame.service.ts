@@ -366,7 +366,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         const commission = (totalAmount / BigInt(100)) * BigInt(commissionPercent);
         const amount = totalAmount - commission;
         const newBalance = accountBalance + amount;
-        const newEarnedBalance = BigInt(winnerAccount[`e${battle.currency}`]) + BigInt(amount);
+        const newEarnedBalance = BigInt(winnerAccount[`e${battle.currency}`]) + BigInt(amount) - BigInt(battle.amount);
 
         const { bnb, snk, busd } = await this.client
           .send(AccountPattern.UPDATE_ONE, {
