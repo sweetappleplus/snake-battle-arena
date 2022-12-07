@@ -27,7 +27,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     super();
   }
 
-  @Cron(CronExpression.EVERY_30_MINUTES)
+  @Cron(CronExpression.EVERY_30_SECONDS)
   async tryReCreateOrder() {
     const limit = 10;
     let page = 1;
@@ -200,7 +200,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: accountDb.id },
         update: {
-          withdrawBlocked: _.isEmpty(existsTransaction),
+          withdrawBlocked: !_.isEmpty(existsTransaction),
         },
       })
       .toPromise();
