@@ -45,7 +45,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   @Cron(CronExpression.EVERY_MINUTE)
   async notStartedGames() {
     let limit = 10;
-    let page = 0;
+    let page = 1;
 
     while (true) {
       const fullOptions: FindManyOptions<BattleGame> = {
@@ -54,7 +54,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
           finish: false,
           createDate: LessThan(moment().subtract(15, 'minutes').toDate()),
         },
-        skip: limit * page,
+        skip: limit * (page - 1),
         take: limit,
         join: {
           alias: 'battleGame',
@@ -79,7 +79,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   @Cron(CronExpression.EVERY_MINUTE)
   async notFinishGames() {
     let limit = 10;
-    let page = 0;
+    let page = 1;
 
     while (true) {
       const fullOptions: FindManyOptions<BattleGame> = {
@@ -88,7 +88,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
           finish: false,
           start_time: LessThan(moment().subtract(15, 'minutes').toDate()),
         },
-        skip: limit * page,
+        skip: limit * (page - 1),
         take: limit,
         join: {
           alias: 'battleGame',
@@ -249,6 +249,13 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       },
     );
 
+    await this.client
+      .send(AccountPattern.UPDATE_ONE, {
+        query: { id: account.id },
+        update: { inGame: false },
+      })
+      .toPromise();
+
     const updatedBattle: IBattle = await this.client
       .send(BattlePattern.UPDATE_ONE, {
         query: { id: battle.id },
@@ -263,7 +270,6 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
           update: {
             loses: account.loses + 1,
             rating: account.rating - 25,
-            inGame: false,
           },
         })
         .toPromise();
@@ -286,13 +292,6 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
   protected async checkWinner(params: ICheckWinner) {
     const { battleId, account } = params;
     const rejection = params.rejection ?? 0;
-
-    await this.client
-      .send(AccountPattern.UPDATE_ONE, {
-        query: { id: account.id },
-        update: { inGame: false },
-      })
-      .toPromise();
 
     const result: IBattleGame[] = await this.repository.find({
       where: {

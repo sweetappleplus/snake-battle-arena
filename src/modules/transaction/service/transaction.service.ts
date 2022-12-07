@@ -30,7 +30,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
   @Cron(CronExpression.EVERY_30_MINUTES)
   async tryReCreateOrder() {
     const limit = 10;
-    let page = 0;
+    let page = 1;
 
     while (true) {
       const transactions: ITransaction[] = await this.repository.find({
@@ -39,7 +39,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
           type: TransactionType.WITHDRAW,
         },
         select: ['id'],
-        skip: limit * page,
+        skip: limit * (page - 1),
         take: limit,
       });
 
