@@ -90,7 +90,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
         const gasLimitError = /gasLimit/gi.test(e.message);
         const infinityError = /infinity/gi.test(e.message);
-        const smartError = !_.isEmpty(e.receipt);
+        const smartError = !_.isEmpty(e.receipt) && _.isEmpty(e.data);
 
         // если ошибка не связана с газом (gasLimit), Infinity (тоже газ) и со смартом (в ответе есть receipt)
         if (!gasLimitError && !infinityError && !smartError) {

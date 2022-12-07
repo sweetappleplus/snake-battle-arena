@@ -329,12 +329,16 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       }
 
       if (winner) {
+        const winnerAccount: IAccount = await this.client
+          .send(AccountPattern.FIND_ONE, { query: { id: winner.id } })
+          .toPromise();
+
         await this.client
           .send(AccountPattern.UPDATE_ONE, {
-            query: { id: winner.id },
+            query: { id: winnerAccount.id },
             update: {
-              wins: winner.wins + 1,
-              rating: winner.rating + 25,
+              wins: winnerAccount.wins + 1,
+              rating: winnerAccount.rating + 25,
             },
           })
           .toPromise();
@@ -351,22 +355,22 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         const battle: IBattle = await this.client
           .send(BattlePattern.UPDATE_ONE, {
             query: { id: battleId },
-            update: { winner: winner.id },
+            update: { winner: winnerAccount.id },
           })
           .toPromise();
 
         const commissionPercent = this.configService.get('game.commissionOnWinnings');
 
         const totalAmount = BigInt(battle.amount) * BigInt(battle.party);
-        const accountBalance = BigInt(winner[battle.currency]);
+        const accountBalance = BigInt(winnerAccount[battle.currency]);
         const commission = (totalAmount / BigInt(100)) * BigInt(commissionPercent);
         const amount = totalAmount - commission;
         const newBalance = accountBalance + amount;
-        const newEarnedBalance = BigInt(winner[`e${battle.currency}`]) + BigInt(amount);
+        const newEarnedBalance = BigInt(winnerAccount[`e${battle.currency}`]) + BigInt(amount);
 
         const { bnb, snk, busd } = await this.client
           .send(AccountPattern.UPDATE_ONE, {
-            query: { id: winner.id },
+            query: { id: winnerAccount.id },
             update: {
               [battle.currency]: Number(newBalance),
               [`e${battle.currency}`]: Number(newEarnedBalance),
@@ -376,7 +380,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
 
         await this.client
           .send(TransactionPattern.CREATE, {
-            account: winner.id,
+            account: winnerAccount.id,
             amount: Number(amount),
             currency: battle.currency,
             commission: Number(commission),
@@ -388,12 +392,16 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
           .toPromise();
       }
       if (looser) {
+        const looserAccount: IAccount = await this.client
+          .send(AccountPattern.FIND_ONE, { query: { id: winner.id } })
+          .toPromise();
+
         await this.client
           .send(AccountPattern.UPDATE_ONE, {
-            query: { id: looser.id },
+            query: { id: looserAccount.id },
             update: {
-              loses: looser.loses + 1,
-              rating: looser.rating - 25,
+              loses: looserAccount.loses + 1,
+              rating: looserAccount.rating - 25,
             },
           })
           .toPromise();
@@ -403,11 +411,16 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
         for (const game of result) {
           const currency = game.battle.currency;
           const amount = game.battle.amount;
-          const newBalance = game.account[currency] + amount;
+
+          const account: IAccount = await this.client
+            .send(AccountPattern.FIND_ONE, { query: { id: game.account.id } })
+            .toPromise();
+
+          const newBalance = account[currency] + amount;
 
           const { bnb, snk, busd } = await this.client
             .send(AccountPattern.UPDATE_ONE, {
-              query: { id: game.account.id },
+              query: { id: account.id },
               update: {
                 [currency]: Number(newBalance),
               },
@@ -416,7 +429,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
 
           await this.client
             .send(TransactionPattern.CREATE, {
-              account: game.account.id,
+              account: account.id,
               amount: Number(amount),
               currency: currency,
               commission: 0,
@@ -443,7 +456,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       },
     );
 
-    await this.client
+    const account: IAccount = await this.client
       .send(AccountPattern.UPDATE_ONE, {
         query: { id: game.account.id },
         update: { inGame: false },
@@ -453,10 +466,10 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
     if (!game.battle.players || notStarted) {
       await this.client
         .send(AccountPattern.UPDATE_ONE, {
-          query: { id: game.account.id },
+          query: { id: account.id },
           update: {
-            loses: game.account.loses + 1,
-            rating: game.account.rating - 25,
+            loses: account.loses + 1,
+            rating: account.rating - 25,
           },
         })
         .toPromise();
