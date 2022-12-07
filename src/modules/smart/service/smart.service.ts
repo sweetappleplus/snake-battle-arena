@@ -166,7 +166,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   }
 
   private async reConnectWEb3() {
-    this.logger.log('reconnect web3');
     const countUrl: number = this.configService.get('web3.urls').length;
 
     this.currentRPCIndex = this.currentRPCIndex >= countUrl ? 0 : this.currentRPCIndex + 1;
@@ -181,6 +180,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       // await this.shutdownService.shutdown();
     }
 
+    this.logger.log(`Web3 connect to ${urls[this.currentRPCIndex]}, index => ${this.currentRPCIndex}`);
     this.web3 = new Web3(urls[this.currentRPCIndex]);
     await this.web3.eth.net.isListening().catch(async () => await this.reConnectWEb3());
   }
