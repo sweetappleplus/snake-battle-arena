@@ -166,6 +166,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   }
 
   private async reConnectWEb3() {
+    this.logger.log('reconnect web3');
     const countUrl: number = this.configService.get('web3.urls').length;
 
     this.currentRPCIndex = this.currentRPCIndex >= countUrl ? 0 : this.currentRPCIndex + 1;
