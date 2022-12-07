@@ -393,7 +393,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
       }
       if (looser) {
         const looserAccount: IAccount = await this.client
-          .send(AccountPattern.FIND_ONE, { query: { id: winner.id } })
+          .send(AccountPattern.FIND_ONE, { query: { id: looser.id } })
           .toPromise();
 
         await this.client
