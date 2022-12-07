@@ -27,7 +27,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     super();
   }
 
-  @Cron(CronExpression.EVERY_30_SECONDS)
+  @Cron(CronExpression.EVERY_MINUTE)
   async tryReCreateOrder() {
     const limit = 10;
     let page = 1;
