@@ -86,9 +86,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
             `Exception:${stringError === '{}' ? e : stringError}`,
         );
 
-        await new Promise(function (resolve) {
-          setTimeout(resolve, 10000);
-        });
+        await new Promise((resolve) => setTimeout(resolve, 10000));
       }
     }
     return order;
