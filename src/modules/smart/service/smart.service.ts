@@ -18,6 +18,7 @@ import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.en
 export class SmartService extends BaseService<ISmart, Smart> implements ISmartService {
   private readonly logger: Logger = new Logger();
   private web3: Web3;
+  private currentRPCIndex: number = 0;
 
   constructor(
     private readonly configService: ConfigService,
@@ -54,6 +55,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     let order;
     let encoded;
 
+    let attempt = 0;
+
     while (!order) {
       try {
         if (currency) {
@@ -76,7 +79,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
         const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
         order = await this.web3.eth.sendSignedTransaction(signed.rawTransaction);
-        await new Promise((resolve) => setTimeout(resolve, 1000));
       } catch (e) {
         const stringError = stringify(e);
         this.logger.error(
@@ -86,7 +88,17 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
             `Exception:${stringError === '{}' ? e : stringError}`,
         );
 
-        await new Promise((resolve) => setTimeout(resolve, 10000));
+        const gasLimitError = /gasLimit/gi.test(e.message);
+        const infinityError = /infinity/gi.test(e.message);
+        const smartError = e.receipt?.transactionHash;
+
+        // если ошибка не связана с газом (gasLimit), Infinity (тоже газ) и со смартом (в ответе есть receipt)
+        if (!gasLimitError && !infinityError && !smartError) {
+          await this.reConnectWEb3();
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+        attempt++;
       }
     }
     return order;
@@ -137,7 +149,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
             'Method: listenWeb3Events.\n' +
             `Exception:${stringError === '{}' ? e : stringError}`,
         );
-        await this.connectWeb3();
+        await this.reConnectWEb3();
       }
       await new Promise((res) => setTimeout(res, 1000));
     }
@@ -153,7 +165,14 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     return model.lastBlock;
   }
 
-  private async connectWeb3(): Promise<Web3> {
+  private async reConnectWEb3() {
+    const countUrl: number = this.configService.get('web3.urls').length;
+
+    this.currentRPCIndex = this.currentRPCIndex >= countUrl ? 0 : this.currentRPCIndex + 1;
+    await this.connectWeb3();
+  }
+
+  private async connectWeb3(): Promise<void> {
     const urls: string[] = this.configService.get('web3.urls');
 
     if (!urls?.length) {
@@ -161,17 +180,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       // await this.shutdownService.shutdown();
     }
 
-    while (true) {
-      for (const url of urls) {
-        this.web3 = new Web3(url);
-        if (await this.web3.eth.net.isListening().catch(() => false)) {
-          return;
-        }
-      }
-
-      this.logger.error('All Web3 urls connections failed.');
-
-      await new Promise((res) => setTimeout(res, 5000));
-    }
+    this.web3 = new Web3(urls[this.currentRPCIndex]);
+    await this.web3.eth.net.isListening().catch(async () => await this.reConnectWEb3());
   }
 }
