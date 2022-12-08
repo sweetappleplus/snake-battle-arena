@@ -31,6 +31,9 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   }
 
   async onApplicationBootstrap(): Promise<void> {
+    await this.connectWeb3Listen();
+    await this.connectWeb3Smart();
+
     this.listenEvents();
     await super.onApplicationBootstrap();
   }
@@ -110,9 +113,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   private async listenEvents() {
     const contracts = this.configService.get('web3.contracts');
     const abis = this.configService.get('web3.ABIs');
-
-    await this.connectWeb3Listen();
-    await this.connectWeb3Smart();
 
     let fromBlock = await this.initFromBlock();
     let toBlock = fromBlock;
