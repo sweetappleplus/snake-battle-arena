@@ -81,6 +81,11 @@ export class AccountBaseDto
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
+  draws: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
   games: number;
 
   @IsNumber()

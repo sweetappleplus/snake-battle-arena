@@ -111,6 +111,9 @@ export class Account extends BaseEntity implements IAccount {
   loses: number;
 
   @Column({ default: 0, nullable: false })
+  draws: number;
+
+  @Column({ default: 0, nullable: false })
   games: number;
 
   @Column({ default: 0, nullable: false })

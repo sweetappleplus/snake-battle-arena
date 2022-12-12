@@ -16,6 +16,7 @@ export interface IAccountBase extends IWalletAddressField, IBlockedField, ILangF
   tickets: number;
   wins: number;
   loses: number;
+  draws: number;
   games: number;
   listGame: number;
   firstGame: number;
