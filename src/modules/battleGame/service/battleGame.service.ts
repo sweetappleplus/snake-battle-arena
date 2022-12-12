@@ -423,6 +423,7 @@ export class BattleGameService extends BaseService<IBattleGame, BattleGame> impl
               query: { id: account.id },
               update: {
                 [currency]: Number(newBalance),
+                draws: account.draws + 1,
               },
             })
             .toPromise();
