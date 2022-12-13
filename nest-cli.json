@@ -1,0 +1,21 @@
+{
+  "collection": "@nestjs/schematics",
+  "monorepo": true,
+  "root": ".",
+  "entryFile": "main",
+  "sourceRoot": "src",
+  "compilerOptions": {
+    "tsConfigPath": "tsconfig.json"
+  },
+  "projects": {
+    "referral": {
+      "type": "application",
+      "root": ".",
+      "entryFile": "main",
+      "sourceRoot": "src",
+      "compilerOptions": {
+        "tsConfigPath": "tsconfig.json"
+      }
+    }
+  }
+}

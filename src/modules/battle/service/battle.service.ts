@@ -1,0 +1,253 @@
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BaseService } from '../../../lib/services/base/base.service';
+import { IBattle } from '../../../lib/interfaces/models/battle.interface';
+import { Battle } from './battle.entity';
+import {
+  IAutoBattleCreate,
+  IBattleCreateFromList,
+  IBattleListEntityQuery,
+  IBattleService,
+} from './battle.service.interface';
+import { BATTLE_CLIENT } from '../battle.constants';
+import { ClientProxy } from '@nestjs/microservices';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import * as _ from 'lodash';
+import { BattleGamePattern } from '../../../lib/enums/models/battleGame.enums';
+import { AccountPattern } from '../../../lib/enums/models/account.enums';
+import { IAccount } from '../../../lib/interfaces/models/account.interface';
+import { IPaginateResult } from '../../../lib/interfaces/paginate.interface';
+import { IBattleGame } from '../../../lib/interfaces/models/battleGame.interface';
+import { TransactionType } from '../../../lib/enums/transaction.enums';
+import { convertToDecimal } from '../../../lib/utils/helpers/crypto.helper';
+import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
+
+@Injectable()
+export class BattleService extends BaseService<IBattle, Battle> implements IBattleService {
+  constructor(
+    @Inject(BATTLE_CLIENT) protected client: ClientProxy,
+    @InjectRepository(Battle) protected repository: Repository<Battle>,
+  ) {
+    super();
+  }
+
+  async listBattles(data: IBattleListEntityQuery) {
+    const query = {
+      ..._.omit(data, 'account'),
+      // open: true,
+    };
+
+    return super.find(query, {});
+  }
+
+  async manyBattles(data: IBattleListEntityQuery, account: IAccount) {
+    const { docs: accountBattleGames } = await this.client
+      .send(BattleGamePattern.FIND_WITH_PAGINATE, {
+        account: account.id,
+        include: ['account', 'battle'],
+      })
+      .toPromise();
+
+    const battleIds: string[] = _.map(accountBattleGames, (battleGame: any) => battleGame.battle.id);
+    const { docs: allBattleGames } = await this.client
+      .send(BattleGamePattern.FIND_WITH_PAGINATE, {
+        battles: battleIds,
+        include: ['account', 'battle'],
+      })
+      .toPromise();
+
+    const battles = _.map(battleIds, (id: string) => {
+      const battles: any[] = _.filter(allBattleGames, (battleGame) => (battleGame.battle.id = id));
+      const battle = battles[0].battle;
+      const battleGames = _.map(battles, (battle) => {
+        return _.omit(battle, ['battle']);
+      });
+
+      return {
+        ...battle,
+        battleGames,
+      };
+    });
+
+    return battles;
+  }
+
+  async createAutoBattle(data: IAutoBattleCreate, account: IAccount): Promise<IBattle> {
+    const convertedAmount = convertToDecimal(data.amount, data.currency);
+    const accountBalance: bigint = BigInt(account[data.currency]);
+
+    if (account.inGame) {
+      throw new BadRequestException('the user already has an active game');
+    }
+    if (accountBalance < convertedAmount) {
+      throw new BadRequestException('insufficient funds');
+    }
+
+    const query = {
+      amount: parseInt(String(convertedAmount), 10),
+      currency: data.currency,
+      open: true,
+    };
+
+    let conditionGame: any;
+    const battleGames: IBattleGame[] = [];
+    const battles: IPaginateResult<IBattle> = await super.find(query, { limit: 100 });
+
+    if (battles.total) {
+      for (const battle of battles.docs) {
+        const battleGame: IBattleGame = await this.client
+          .send(BattleGamePattern.FIND_ONE, {
+            query: {
+              battle: battle.id,
+            },
+            options: {
+              include: ['account', 'battle'],
+            },
+          })
+          .toPromise();
+
+        battleGames.push(battleGame);
+      }
+
+      conditionGame = _.find(
+        battleGames,
+        (game) => account.rating > game.rating - 200 && account.rating < game.rating + 200,
+      );
+    }
+
+    let battle;
+    if (conditionGame) {
+      battle = await super.updateOne({ id: conditionGame.battle.id, open: true }, { open: false });
+    } else {
+      const createData = {
+        creator: account.id,
+        amount: convertedAmount,
+        currency: data.currency,
+        open: false,
+        party: 2,
+        players: 0,
+      };
+
+      battle = await super.create(createData);
+    }
+
+    await this.client
+      .send(BattleGamePattern.CREATE, {
+        battle: battle.id,
+        account: account.id,
+        score: 0,
+        winner: false,
+        finish: false,
+        start: false,
+        leave: false,
+        received_score: 0,
+        duration: 0,
+        rating: account.rating,
+      })
+      .toPromise();
+
+    const accountDb: IAccount = await this.client
+      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { id: account.id } })
+      .toPromise();
+
+    const tickets = accountDb.tickets >= 5 ? 5 : accountDb.tickets + 1;
+
+    await this.client
+      .send(AccountPattern.UPDATE_ONE, {
+        query: { id: account.id },
+        update: {
+          [data.currency]: Number(accountBalance - convertedAmount),
+          games: accountDb.games + 1,
+          firstGame: accountDb.firstGame + 1,
+          inGame: true,
+          tickets,
+        },
+      })
+      .toPromise();
+
+    await this.client
+      .send(TransactionPattern.CREATE, {
+        account: account.id,
+        amount: Number(convertedAmount),
+        currency: data.currency,
+        commission: 0,
+        type: TransactionType.BET,
+      })
+      .toPromise();
+
+    return battle;
+  }
+
+  async createBattleFromList(data: IBattleCreateFromList): Promise<IBattle> {
+    if (data.account.inGame) {
+      throw new BadRequestException('the user already has an active game');
+    }
+
+    const isAvailableList = data.account.tickets >= 5;
+
+    if (!isAvailableList) {
+      throw new BadRequestException('List battles is access denied');
+    }
+
+    const battle = await super.findOne({ id: data.id, open: true });
+
+    const battleGame = await this.client
+      .send(BattleGamePattern.FIND_ONE, {
+        query: { battle: battle.id },
+      })
+      .toPromise();
+
+    if (battleGame) {
+      throw new BadRequestException('Game by this battle already exists');
+    }
+
+    await super.updateOne({ id: data.id, open: true }, { open: false });
+
+    await this.client
+      .send(BattleGamePattern.CREATE, {
+        battle: battle.id,
+        account: data.account.id,
+        score: 0,
+        winner: false,
+        finish: false,
+        start: false,
+        leave: false,
+        received_score: 0,
+        duration: 0,
+        rating: data.account.rating,
+      })
+      .toPromise();
+
+    const accountDb: IAccount = await this.client
+      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { id: data.account.id } })
+      .toPromise();
+
+    await this.client
+      .send(AccountPattern.UPDATE_ONE, {
+        query: { id: data.account.id },
+        update: {
+          $inc: {
+            games: 1,
+            listGame: 1,
+          },
+          games: accountDb.games + 1,
+          listGame: accountDb.listGame + 1,
+          inGame: true,
+          tickets: 0,
+        },
+      })
+      .toPromise();
+
+    await this.client
+      .send(TransactionPattern.CREATE, {
+        account: data.account.id,
+        amount: battle.amount,
+        currency: battle.currency,
+        commission: 0,
+        type: TransactionType.BET,
+      })
+      .toPromise();
+
+    return battle;
+  }
+}
