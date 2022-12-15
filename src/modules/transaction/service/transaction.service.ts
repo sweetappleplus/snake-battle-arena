@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { BaseService } from '../../../lib/services/base/base.service';
 import { ITransaction } from '../../../lib/interfaces/models/transaction.interface';
 import { Transaction } from './transaction.entity';
@@ -209,10 +209,16 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
   }
 
   async notSuccessTransaction(account: IAccount) {
-    return this.repository.findOne({
+    const transaction: ITransaction = await this.repository.findOne({
       account: account.id,
       status: Not(TransactionStatusType.SUCCESS),
       type: TransactionType.WITHDRAW,
     });
+
+    if (!transaction) {
+      throw new NotFoundException('Transaction is not found.');
+    }
+
+    return transaction;
   }
 }

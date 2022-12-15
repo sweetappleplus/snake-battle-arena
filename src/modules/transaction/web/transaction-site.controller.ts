@@ -22,7 +22,7 @@ export class TransactionSiteController {
     return plainModelToClass(TransactionDto, result);
   }
 
-  @Get('current')
+  @Post('current')
   @AccountMethod({ response: { status: 201, type: TransactionDto } })
   async notSuccessTransaction(@Req() req: Request): Promise<TransactionDto> {
     const result = await this.service.notSuccessTransaction(req.account as Account);
