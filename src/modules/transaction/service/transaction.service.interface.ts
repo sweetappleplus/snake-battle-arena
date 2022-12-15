@@ -15,6 +15,8 @@ export interface ITransactionService {
   withdrawal(data: ISmartEvent): Promise<ITransaction>;
 
   withdraw(data: ITransactionWithdraw, account: IAccount): Promise<ITransaction>;
+
+  notSuccessTransaction(account: IAccount): Promise<ITransaction | undefined>;
 }
 
 export interface ITransactionCreate extends Omit<ITransactionBase, 'account'> {
