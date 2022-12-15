@@ -15,17 +15,17 @@ import { IdFieldDto } from '../../../lib/dto/id-field.dto';
 export class TransactionSiteController {
   constructor(@Inject('ITransactionService') private readonly service: ITransactionService) {}
 
+  @Get('current')
+  @AccountMethod({ response: { status: 201, type: TransactionDto } })
+  async notSuccessTransaction(@Req() req: Request): Promise<TransactionDto> {
+    const result = await this.service.notSuccessTransaction(req.account as Account);
+    return plainModelToClass(TransactionDto, result);
+  }
+
   @Get(':id')
   @AccountMethod({ response: { status: 201, type: TransactionDto } })
   async get(@Param() dto: IdFieldDto): Promise<TransactionDto> {
     const result = await this.service.findOne(dto);
-    return plainModelToClass(TransactionDto, result);
-  }
-
-  @Post('current')
-  @AccountMethod({ response: { status: 201, type: TransactionDto } })
-  async notSuccessTransaction(@Req() req: Request): Promise<TransactionDto> {
-    const result = await this.service.notSuccessTransaction(req.account as Account);
     return plainModelToClass(TransactionDto, result);
   }
 
