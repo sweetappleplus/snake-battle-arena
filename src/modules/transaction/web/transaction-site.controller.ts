@@ -8,6 +8,7 @@ import { TransactionDto } from '../../../lib/dto/models/transaction.dto';
 import { TransactionWithdrawDto } from '../dto/transaction.withdraw.dto';
 import { Account } from '../../account/service/account.entity';
 import { IdFieldDto } from '../../../lib/dto/id-field.dto';
+import * as _ from 'lodash';
 
 @ApiBearerAuth()
 @ApiTags('transaction')
@@ -19,7 +20,7 @@ export class TransactionSiteController {
   @AccountMethod({ response: { status: 201, type: TransactionDto } })
   async notSuccessTransaction(@Req() req: Request): Promise<TransactionDto> {
     const result = await this.service.notSuccessTransaction(req.account as Account);
-    return plainModelToClass(TransactionDto, result);
+    return _.isEmpty(result) ? null : plainModelToClass(TransactionDto, result);
   }
 
   @Get(':id')
