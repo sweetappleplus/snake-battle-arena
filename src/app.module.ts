@@ -38,9 +38,9 @@ import { ScoreStatsModule } from './modules/scoreStats/score-stats.module';
     BattleGameModule,
     NonceModule,
     TokenModule,
+    SmartModule,
     TransactionModule,
     ScoreStatsModule,
-    SmartModule,
     MigrationModule.register({ migrations }),
   ],
 })

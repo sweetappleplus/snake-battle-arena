@@ -27,11 +27,11 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
   }
 
   async onApplicationBootstrap(): Promise<void> {
+    await this.client.connect();
     this.checkTransactions();
   }
 
   async checkTransactions() {
-    await new Promise((resolve) => setTimeout(resolve, 1000 * 15)); // 15 секунд
     while (true) {
       const transaction: ITransaction = await this.repository.findOne(
         {
@@ -46,8 +46,6 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       if (transaction) {
         await this.createOrder(transaction.id);
       }
-
-      await new Promise((resolve) => setTimeout(resolve, 1000 * 60)); // минута
     }
   }
 

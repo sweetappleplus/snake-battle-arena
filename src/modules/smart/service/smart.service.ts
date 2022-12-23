@@ -22,7 +22,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   private listenRPCIndex: number = 0;
   private smartRPCIndex: number = 0;
   private currentBlock: number = 0;
-  private lastBlock: number = 0;
 
   constructor(
     private readonly configService: ConfigService,
@@ -64,7 +63,9 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
     while (!order) {
       try {
-        if (this.lastBlock > this.currentBlock) {
+        const block = await this.web3Smart.eth.getBlock('latest');
+
+        if (block.number > this.currentBlock) {
           if (currency) {
             encoded = contract.methods
               .createOrder(walletAddress, amount, ownerAddress, commission, currency)
@@ -73,7 +74,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
             encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission).encodeABI();
           }
 
-          const block = await this.web3Smart.eth.getBlock('latest');
           const gasLimit = _.round(block.gasLimit / block.transactions.length);
           const txCount = await this.web3Smart.eth.getTransactionCount(ownerAddress, 'latest');
 
@@ -85,7 +85,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
             nonce: txCount,
           };
 
-          this.logger.log(tx);
+          this.logger.log('params create order', data);
+          this.logger.log('tx', tx);
 
           const signed = await this.web3Smart.eth.accounts.signTransaction(tx, ownerPrivateKey);
           order = await this.web3Smart.eth.sendSignedTransaction(signed.rawTransaction);
@@ -148,7 +149,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           );
 
           await this.updateOne({}, { lastBlock: toBlock + 1 });
-          this.lastBlock = toBlock + 1;
 
           fromBlock = toBlock + 1;
         }
@@ -172,8 +172,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       const currentBlockNumber = await this.web3Listen.eth.getBlockNumber();
       model = await this.create({ lastBlock: currentBlockNumber });
     }
-
-    this.lastBlock = model.lastBlock;
 
     return model.lastBlock;
   }
