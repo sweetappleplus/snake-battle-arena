@@ -207,4 +207,12 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
 
     return transaction;
   }
+
+  async notSuccessTransaction(account: IAccount) {
+    return this.repository.findOne({
+      account: account.id,
+      status: Not(TransactionStatusType.SUCCESS),
+      type: TransactionType.WITHDRAW,
+    });
+  }
 }
