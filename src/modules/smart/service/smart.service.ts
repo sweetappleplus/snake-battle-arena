@@ -21,6 +21,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   private web3Smart: Web3;
   private listenRPCIndex: number = 0;
   private smartRPCIndex: number = 0;
+  private currentBlock: number = 0;
+  private lastBlock: number = 0;
 
   constructor(
     private readonly configService: ConfigService,
@@ -60,30 +62,35 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     let order;
     let encoded;
 
-    let attempt = 0;
-
     while (!order) {
       try {
-        if (currency) {
-          encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission, currency).encodeABI();
-        } else {
-          encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission).encodeABI();
+        if (this.currentBlock < this.lastBlock) {
+          if (currency) {
+            encoded = contract.methods
+              .createOrder(walletAddress, amount, ownerAddress, commission, currency)
+              .encodeABI();
+          } else {
+            encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission).encodeABI();
+          }
+
+          const block = await this.web3Smart.eth.getBlock('latest');
+          const gasLimit = _.round(block.gasLimit / block.transactions.length);
+          const txCount = await this.web3Smart.eth.getTransactionCount(ownerAddress, 'latest');
+
+          const tx = {
+            gas: gasLimit || 500000,
+            gasPrice: 15000000000,
+            to: contracts[SmartEventContractType.SNAKE_BATTLE],
+            data: encoded,
+            nonce: txCount,
+          };
+
+          this.logger.log(tx);
+
+          const signed = await this.web3Smart.eth.accounts.signTransaction(tx, ownerPrivateKey);
+          order = await this.web3Smart.eth.sendSignedTransaction(signed.rawTransaction);
+          this.currentBlock = order.blockNumber;
         }
-
-        const block = await this.web3Smart.eth.getBlock('latest');
-        const gasLimit = _.round(block.gasLimit / block.transactions.length);
-
-        const tx = {
-          gas: gasLimit || 500000,
-          gasPrice: 15000000000,
-          to: contracts[SmartEventContractType.SNAKE_BATTLE],
-          data: encoded,
-        };
-
-        this.logger.log(tx);
-
-        const signed = await this.web3Smart.eth.accounts.signTransaction(tx, ownerPrivateKey);
-        order = await this.web3Smart.eth.sendSignedTransaction(signed.rawTransaction);
       } catch (e) {
         const stringError = stringify(e);
         this.logger.error(
@@ -103,8 +110,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           await this.reConnectWEb3Smart();
         }
 
-        await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
-        attempt++;
+        await new Promise((resolve) => setTimeout(resolve, 15 * 1000));
       }
     }
     return order;
@@ -142,6 +148,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           );
 
           await this.updateOne({}, { lastBlock: toBlock + 1 });
+          this.lastBlock = toBlock + 1;
 
           fromBlock = toBlock + 1;
         }
@@ -165,6 +172,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       const currentBlockNumber = await this.web3Listen.eth.getBlockNumber();
       model = await this.create({ lastBlock: currentBlockNumber });
     }
+
+    this.lastBlock = model.lastBlock;
 
     return model.lastBlock;
   }

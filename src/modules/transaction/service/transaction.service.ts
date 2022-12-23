@@ -27,6 +27,29 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     super();
   }
 
+  async onApplicationBootstrap(): Promise<void> {
+    while (true) {
+      const transaction: ITransaction = await this.repository.findOne(
+        {
+          status: TransactionStatusType.AWAIT,
+          type: TransactionType.WITHDRAW,
+        },
+        {
+          select: ['id'],
+        },
+      );
+
+      if (transaction) {
+        let order;
+        while (!order) {
+          order = await this.createOrder(transaction.id);
+        }
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 60)); // минута
+    }
+  }
+
   @Cron(CronExpression.EVERY_MINUTE)
   async tryReCreateOrder() {
     const limit = 10;
