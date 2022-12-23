@@ -64,7 +64,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
     while (!order) {
       try {
-        if (this.currentBlock < this.lastBlock) {
+        if (this.lastBlock > this.currentBlock) {
           if (currency) {
             encoded = contract.methods
               .createOrder(walletAddress, amount, ownerAddress, commission, currency)

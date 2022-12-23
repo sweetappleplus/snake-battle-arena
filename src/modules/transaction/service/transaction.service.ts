@@ -15,7 +15,6 @@ import { BattlePattern } from '../../../lib/enums/models/battle.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 import * as _ from 'lodash';
 import { ConfigService } from '@nestjs/config';
-import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class TransactionService extends BaseService<ITransaction, Transaction> implements ITransactionService {
@@ -28,6 +27,11 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
   }
 
   async onApplicationBootstrap(): Promise<void> {
+    this.checkTransactions();
+  }
+
+  async checkTransactions() {
+    await new Promise((resolve) => setTimeout(resolve, 1000 * 15)); // 15 секунд
     while (true) {
       const transaction: ITransaction = await this.repository.findOne(
         {
@@ -40,41 +44,10 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       );
 
       if (transaction) {
-        let order;
-        while (!order) {
-          order = await this.createOrder(transaction.id);
-        }
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 1000 * 60)); // минута
-    }
-  }
-
-  @Cron(CronExpression.EVERY_MINUTE)
-  async tryReCreateOrder() {
-    const limit = 10;
-    let page = 1;
-
-    while (true) {
-      const transactions: ITransaction[] = await this.repository.find({
-        where: {
-          status: TransactionStatusType.AWAIT,
-          type: TransactionType.WITHDRAW,
-        },
-        select: ['id'],
-        skip: limit * (page - 1),
-        take: limit,
-      });
-
-      if (!transactions.length) {
-        break;
-      }
-
-      for (const transaction of transactions) {
         await this.createOrder(transaction.id);
       }
 
-      page++;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 60)); // минута
     }
   }
 
