@@ -72,6 +72,7 @@ export const config = () => ({
       busd: process.env.BUSD_TOKEN,
       snk: process.env.SNK_TOKEN,
     },
+    url: process.env.SMART_EVENT_URL,
     urls: _.split(process.env.SMART_EVENT_URLS, ','),
     contracts: {
       [SmartEventContractType.SNAKE_BATTLE]: '0x65659cF2958b8872129450171B02af277c82f640',

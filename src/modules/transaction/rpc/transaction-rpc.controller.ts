@@ -5,6 +5,7 @@ import { CatcherMessagePattern } from '../../../lib/decorators/catcher-message-p
 import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
 import { TransactionDto } from '../../../lib/dto/models/transaction.dto';
 import { plainModelToClass } from '../../../lib/utils/helpers/entity.helper';
+import { TransactionRPCQueryDto } from '../dto/transaction.query';
 
 @Controller()
 export class TransactionRpcController {
@@ -13,6 +14,12 @@ export class TransactionRpcController {
   @CatcherMessagePattern(TransactionPattern.CREATE)
   async create(dto: TransactionCreateDto): Promise<TransactionDto> {
     const transaction = await this.service.create(dto);
+    return plainModelToClass(TransactionDto, transaction);
+  }
+
+  @CatcherMessagePattern(TransactionPattern.FIND_ONE)
+  async findOne({ query, options }: TransactionRPCQueryDto): Promise<TransactionDto> {
+    const transaction = await this.service.findOne(query, options);
     return plainModelToClass(TransactionDto, transaction);
   }
 }

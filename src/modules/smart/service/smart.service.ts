@@ -13,14 +13,20 @@ import { ConfigService } from '@nestjs/config';
 import stringify from 'json-stringify-pretty-compact';
 import { SmartEventContractType, SmartEventType } from '../../../lib/enums/models/smart-event.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
+import { ITransaction } from '../../../lib/interfaces/models/transaction.interface';
+import { TransactionEventPattern, TransactionPattern } from '../../../lib/enums/models/transaction.enums';
+import { TransactionStatusType, TransactionType } from '../../../lib/enums/transaction.enums';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class SmartService extends BaseService<ISmart, Smart> implements ISmartService {
   private readonly logger: Logger = new Logger();
-  private web3Listen: Web3;
-  private web3Smart: Web3;
-  private listenRPCIndex: number = 0;
-  private smartRPCIndex: number = 0;
+  private web3: Web3;
+  private ownerAddress: string;
+  private ownerPrivateKey: string;
+  private accountBalance: string;
+  private minBalance: string;
+  private currentOrder: ISmartWithdraw | null;
 
   constructor(
     private readonly configService: ConfigService,
@@ -31,31 +37,85 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   }
 
   async onApplicationBootstrap(): Promise<void> {
-    await this.connectWeb3Listen();
-    await this.connectWeb3Smart();
+    await this.connectWeb3();
 
     this.listenEvents();
     await super.onApplicationBootstrap();
+
+    this.checkTransactions();
+  }
+
+  @Cron(CronExpression.EVERY_MINUTE)
+  async checkAccountBalance() {
+    this.accountBalance = await this.web3.eth.getBalance(this.ownerAddress);
+    if (this.accountBalance <= this.minBalance) {
+      // telegram
+    }
+  }
+
+  protected async checkTransactions() {
+    await this.checkAccountBalance();
+
+    while (true) {
+      if (!this.currentOrder && this.minBalance >= this.accountBalance) {
+        const transaction: ITransaction = await this.client
+          .send(TransactionPattern.FIND_ONE, {
+            query: {
+              status: TransactionStatusType.AWAIT,
+              type: TransactionType.WITHDRAW,
+            },
+            options: {
+              include: ['account'],
+            },
+          })
+          .toPromise();
+
+        if (transaction.id) {
+          try {
+            await this.createOrder(this.prepareTransaction(transaction));
+          } catch (e) {}
+        }
+      }
+
+      await new Promise((res) => setTimeout(res, 1000));
+    }
+  }
+
+  private prepareTransaction(transaction: ITransaction): ISmartWithdraw {
+    const tokens = this.configService.get('web3.tokens');
+    const currency = tokens[transaction.currency];
+
+    return {
+      transaction: transaction.id,
+      walletAddress: transaction.account.walletAddress,
+      amount: BigInt(transaction.amount).toString(),
+      commission: BigInt(transaction.commission).toString(),
+      currency,
+    };
   }
 
   async createOrder(data: ISmartWithdraw) {
+    const { walletAddress, amount, commission, currency } = data;
+
+    this.logger.log('create order', data);
+    this.currentOrder = data;
+
     const ownerAddress = this.configService.get('web3.wallet.address');
     const ownerPrivateKey = this.configService.get('web3.wallet.privateKey');
 
     const contracts = this.configService.get('web3.contracts');
     const abis = this.configService.get('web3.ABIs');
 
-    const contract = new this.web3Smart.eth.Contract(
+    this.web3.eth.accounts.wallet.add(ownerPrivateKey);
+    this.web3.defaultAccount = ownerAddress;
+
+    const contract = new this.web3.eth.Contract(
       abis[SmartEventContractType.SNAKE_BATTLE],
       contracts[SmartEventContractType.SNAKE_BATTLE],
       {
-        from: this.web3Smart.eth.defaultAccount,
+        from: this.web3.eth.defaultAccount,
       },
     );
-
-    this.logger.log(data);
-
-    const { walletAddress, amount, commission, currency } = data;
 
     let order;
     let encoded;
@@ -70,20 +130,40 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission).encodeABI();
         }
 
-        const block = await this.web3Smart.eth.getBlock('latest');
-        const gasLimit = _.round(block.gasLimit / block.transactions.length);
+        const block = await this.web3.eth.getBlock('latest');
+        let gasLimit = _.round(block.gasLimit / block.transactions.length);
+
+        if (gasLimit === Infinity || !gasLimit) {
+          gasLimit = 500000;
+        }
+
+        const txCount = await this.web3.eth.getTransactionCount(ownerAddress, 'latest');
 
         const tx = {
-          gas: gasLimit || 500000,
+          gas: gasLimit,
           gasPrice: 15000000000,
+          from: ownerAddress,
           to: contracts[SmartEventContractType.SNAKE_BATTLE],
           data: encoded,
+          nonce: txCount,
         };
 
         this.logger.log(tx);
 
-        const signed = await this.web3Smart.eth.accounts.signTransaction(tx, ownerPrivateKey);
-        order = await this.web3Smart.eth.sendSignedTransaction(signed.rawTransaction);
+        const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
+        order = await this.web3.eth.sendSignedTransaction(signed.rawTransaction);
+
+        this.client
+          .emit(TransactionEventPattern.INIT_ORDER, {
+            id: data.transaction,
+            operation: order.transactionHash,
+          })
+          .toPromise();
+
+        this.currentOrder = {
+          transactionHash: order.transactionHash,
+          ...this.currentOrder,
+        };
       } catch (e) {
         const stringError = stringify(e);
         this.logger.error(
@@ -100,10 +180,11 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
         // если ошибка не связана с газом (gasLimit), Infinity (тоже газ) и со смартом (в ответе есть receipt)
         if (!gasLimitError && !infinityError && !smartError && !nullData) {
-          await this.reConnectWEb3Smart();
+          // await this.reConnectWEb3Smart();
         }
 
-        await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+        const ms = attempt * 1000 <= 5000 ? 5000 : attempt * 1000; // попытка умноженная на секунду, но не менее 5 секунд
+        await new Promise((resolve) => setTimeout(resolve, ms));
         attempt++;
       }
     }
@@ -115,25 +196,37 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     const abis = this.configService.get('web3.ABIs');
 
     let fromBlock = await this.initFromBlock();
+
     let toBlock = fromBlock;
     while (true) {
       try {
-        const currentBlock = await this.web3Listen.eth.getBlockNumber();
+        const currentBlock = await this.web3.eth.getBlockNumber();
+
         if (currentBlock - fromBlock > 3000) {
           toBlock = fromBlock + 2000;
         } else {
           toBlock = currentBlock - 1;
         }
 
+        if (toBlock <= 0) toBlock = 2000;
+
         if (fromBlock !== toBlock && fromBlock < toBlock) {
           await Promise.all(
             _.map(_.keys(contracts), async (name) => {
-              const contract = new this.web3Listen.eth.Contract(abis[name], contracts[name]);
+              const contract = new this.web3.eth.Contract(abis[name], contracts[name]);
               const smarts = await contract.getPastEvents('AllEvents', { fromBlock, toBlock });
               if (smarts?.length) {
                 for (const smart of smarts) {
                   this.logger.log(smart);
                   if (_.includes(_.values(SmartEventType), smart.event)) {
+                    const conditionCreatedCurrentOrder =
+                      smart.event === SmartEventType.CREATE_ORDER &&
+                      smart.transactionHash === this.currentOrder.transactionHash;
+
+                    if (conditionCreatedCurrentOrder) {
+                      this.currentOrder = null;
+                    }
+
                     this.client.emit(SmartStatsEventPattern.NEW, smart).toPromise();
                   }
                 }
@@ -153,7 +246,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
             'Method: listenWeb3Events.\n' +
             `Exception:${stringError === '{}' ? e : stringError}`,
         );
-        // await this.reConnectWEb3Listen();
       }
       await new Promise((res) => setTimeout(res, 1000));
     }
@@ -162,50 +254,35 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   private async initFromBlock() {
     let model = await this.repository.findOne({});
     if (!model) {
-      const currentBlockNumber = await this.web3Listen.eth.getBlockNumber();
+      const currentBlockNumber = await this.web3.eth.getBlockNumber();
       model = await this.create({ lastBlock: currentBlockNumber });
     }
 
     return model.lastBlock;
   }
 
-  private async connectWeb3Listen(): Promise<void> {
-    const urls: string[] = _.take(this.configService.get('web3.urls'), 3);
+  private async connectWeb3(): Promise<void> {
+    const url: string = this.configService.get('web3.url');
 
-    if (!urls?.length) {
+    if (!url) {
       this.logger.error('Smart stats urls is empty.');
       // await this.shutdownService.shutdown();
     }
 
-    this.web3Listen = new Web3(urls[this.listenRPCIndex]);
-    this.logger.log(`Web3 listen connect to ${urls[this.listenRPCIndex]}, index => ${this.listenRPCIndex}`);
-    await this.web3Listen.eth.net.isListening().catch(async () => await this.reConnectWEb3Listen());
-  }
+    this.web3 = new Web3(url);
+    this.logger.log(`Web3 smart connect to ${url}`);
+    await this.web3.eth.net
+      .isListening()
+      .catch(async (e) =>
+        this.logger.error(
+          `ERROR: ${JSON.stringify(e)}.\n` + 'Service: smart-stats\n' + 'Method: connectWeb3.\n' + `Exception:${e}`,
+        ),
+      );
 
-  private async reConnectWEb3Listen() {
-    const urlsCount: number = _.take(this.configService.get('web3.urls'), 3).length;
-
-    this.listenRPCIndex = this.listenRPCIndex >= urlsCount ? 0 : this.listenRPCIndex + 1;
-    await this.connectWeb3Listen();
-  }
-
-  private async connectWeb3Smart(): Promise<void> {
-    const urls: string[] = this.configService.get('web3.urls');
-
-    if (!urls?.length) {
-      this.logger.error('Smart stats urls is empty.');
-      // await this.shutdownService.shutdown();
-    }
-
-    this.web3Smart = new Web3(urls[this.smartRPCIndex]);
-    this.logger.log(`Web3 smart connect to ${urls[this.smartRPCIndex]}, index => ${this.smartRPCIndex}`);
-    await this.web3Smart.eth.net.isListening().catch(async () => await this.reConnectWEb3Smart());
-  }
-
-  private async reConnectWEb3Smart() {
-    const urlsCount: number = this.configService.get('web3.urls').length;
-
-    this.smartRPCIndex = this.smartRPCIndex >= urlsCount ? 0 : this.smartRPCIndex + 1;
-    await this.connectWeb3Smart();
+    this.minBalance = this.web3.utils.toWei('0.03');
+    this.ownerAddress = this.configService.get('web3.wallet.address');
+    this.ownerPrivateKey = this.configService.get('web3.wallet.privateKey');
+    this.web3.eth.accounts.wallet.add(this.ownerPrivateKey);
+    this.web3.defaultAccount = this.ownerAddress;
   }
 }
