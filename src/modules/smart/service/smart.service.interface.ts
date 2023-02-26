@@ -4,7 +4,8 @@ export interface ISmartService {
 
 export interface ISmartWithdraw {
   walletAddress: string;
-  amount: number;
-  commission?: number;
+  amount: string;
+  commission?: string;
   currency: string;
+  transactionHash?: string;
 }

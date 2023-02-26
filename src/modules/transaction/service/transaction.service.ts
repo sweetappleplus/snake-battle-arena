@@ -4,18 +4,22 @@ import { ITransaction } from '../../../lib/interfaces/models/transaction.interfa
 import { Transaction } from './transaction.entity';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Not, Repository } from 'typeorm';
+import { JoinOptions, Not, Repository } from 'typeorm';
 import { TRANSACTION_CLIENT } from '../transaction.constants';
-import { ITransactionCreate, ITransactionService, ITransactionWithdraw } from './transaction.service.interface';
+import {
+  ITransactionCreate,
+  ITransactionInit,
+  ITransactionService,
+  ITransactionWithdraw,
+} from './transaction.service.interface';
 import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
 import { TransactionStatusType, TransactionType } from '../../../lib/enums/transaction.enums';
 import { IAccount } from '../../../lib/interfaces/models/account.interface';
 import { AccountPattern } from '../../../lib/enums/models/account.enums';
 import { BattlePattern } from '../../../lib/enums/models/battle.enums';
-import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 import * as _ from 'lodash';
 import { ConfigService } from '@nestjs/config';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { IBaseServiceOptions } from '../../../lib/services/base/base.service.interface';
 
 @Injectable()
 export class TransactionService extends BaseService<ITransaction, Transaction> implements ITransactionService {
@@ -25,34 +29,6 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     @InjectRepository(Transaction) protected repository: Repository<Transaction>,
   ) {
     super();
-  }
-
-  @Cron(CronExpression.EVERY_MINUTE)
-  async tryReCreateOrder() {
-    const limit = 10;
-    let page = 1;
-
-    while (true) {
-      const transactions: ITransaction[] = await this.repository.find({
-        where: {
-          status: TransactionStatusType.AWAIT,
-          type: TransactionType.WITHDRAW,
-        },
-        select: ['id'],
-        skip: limit * (page - 1),
-        take: limit,
-      });
-
-      if (!transactions.length) {
-        break;
-      }
-
-      for (const transaction of transactions) {
-        await this.createOrder(transaction.id);
-      }
-
-      page++;
-    }
   }
 
   async create(data: ITransactionCreate) {
@@ -107,7 +83,7 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       })
       .toPromise();
 
-    const transaction: ITransaction = await super.create({
+    return super.create({
       account: account.id,
       amount: BigInt(data.amount),
       currency: data.currency,
@@ -118,38 +94,18 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       snk,
       busd,
     });
-
-    this.createOrder(transaction.id);
-
-    return transaction;
   }
 
-  async createOrder(id: string) {
-    const transaction = await this.repository.findOne(id, {
-      relations: ['account'],
-    });
-
-    const tokens = this.configService.get('web3.tokens');
-    const currency = tokens[transaction.currency];
-
-    const order = await this.client
-      .send(SmartStatsEventPattern.WITHDRAW_BALANCE, {
-        walletAddress: transaction.account.walletAddress,
-        amount: BigInt(transaction.amount).toString(),
-        commission: BigInt(transaction.commission).toString(),
-        currency,
-      })
-      .toPromise();
-
-    if (order) {
-      await super.updateOne(
-        { id: transaction.id },
-        {
-          operation: order.transactionHash,
-          status: TransactionStatusType.INIT,
-        },
-      );
-    }
+  async initOrder(transaction: ITransactionInit): Promise<ITransaction> {
+    return super.updateOne(
+      {
+        id: transaction.id,
+      },
+      {
+        operation: transaction.operation,
+        status: TransactionStatusType.INIT,
+      },
+    );
   }
 
   async createdOrder(data: ISmartEvent): Promise<ITransaction> {
@@ -214,5 +170,18 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       status: Not(TransactionStatusType.SUCCESS),
       type: TransactionType.WITHDRAW,
     });
+  }
+
+  protected makeJoin(options?: IBaseServiceOptions) {
+    if (!options?.include) {
+      return;
+    }
+
+    const join: JoinOptions = { alias: 'transaction' };
+    if (_.some(options.include, (value) => value === 'account')) {
+      join.leftJoinAndSelect = { ...(join.leftJoinAndSelect || {}), account: 'transaction.account' };
+    }
+
+    return join;
   }
 }
