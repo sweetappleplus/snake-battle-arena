@@ -24,9 +24,9 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   private web3: Web3;
   private ownerAddress: string;
   private ownerPrivateKey: string;
-  private accountBalance: string;
-  private minBalance: string;
-  private currentOrder: ISmartWithdraw | null;
+  private accountBalance: bigint;
+  private minBalance: bigint;
+  private currentOrderHash: string;
 
   constructor(
     private readonly configService: ConfigService,
@@ -42,22 +42,24 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     this.listenEvents();
     await super.onApplicationBootstrap();
 
+    await this.checkAccountBalance();
     this.checkTransactions();
   }
 
   @Cron(CronExpression.EVERY_MINUTE)
   async checkAccountBalance() {
-    this.accountBalance = await this.web3.eth.getBalance(this.ownerAddress);
-    if (this.accountBalance <= this.minBalance) {
-      // telegram
-    }
+    this.accountBalance = BigInt(await this.web3.eth.getBalance(this.ownerAddress));
+
+    const accountBalanceFromWei = parseFloat(this.web3.utils.fromWei(this.accountBalance.toString()));
+    const minBalanceFromWei = parseFloat(this.web3.utils.fromWei(this.minBalance.toString()));
+    this.logger.log(
+      `Admin balance =>  ${accountBalanceFromWei}, left ~ ${accountBalanceFromWei / minBalanceFromWei} transactions`,
+    );
   }
 
   protected async checkTransactions() {
-    await this.checkAccountBalance();
-
     while (true) {
-      if (!this.currentOrder && this.minBalance >= this.accountBalance) {
+      if (!this.currentOrderHash && this.accountBalance >= this.minBalance) {
         const transaction: ITransaction = await this.client
           .send(TransactionPattern.FIND_ONE, {
             query: {
@@ -72,8 +74,28 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
         if (transaction.id) {
           try {
-            await this.createOrder(this.prepareTransaction(transaction));
-          } catch (e) {}
+            const order = await this.createOrder(this.prepareTransaction(transaction));
+
+            this.client
+              .emit(TransactionEventPattern.INIT_ORDER, {
+                id: transaction.id,
+                operation: order.transactionHash,
+              })
+              .toPromise();
+
+            this.currentOrderHash = order.transactionHash;
+          } catch (e) {
+            this.currentOrderHash = null;
+            const stringError = stringify(e);
+            this.logger.error(
+              `ERROR: ${JSON.stringify(e)}.\n` +
+                'Service: smart-stats\n' +
+                'Method: createOrder.\n' +
+                `Exception:${stringError === '{}' ? e : stringError}`,
+            );
+
+            await new Promise((resolve) => setTimeout(resolve, 5000));
+          }
         }
       }
 
@@ -86,7 +108,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     const currency = tokens[transaction.currency];
 
     return {
-      transaction: transaction.id,
       walletAddress: transaction.account.walletAddress,
       amount: BigInt(transaction.amount).toString(),
       commission: BigInt(transaction.commission).toString(),
@@ -96,9 +117,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
   async createOrder(data: ISmartWithdraw) {
     const { walletAddress, amount, commission, currency } = data;
-
-    this.logger.log('create order', data);
-    this.currentOrder = data;
+    this.logger.log(data);
 
     const ownerAddress = this.configService.get('web3.wallet.address');
     const ownerPrivateKey = this.configService.get('web3.wallet.privateKey');
@@ -117,78 +136,36 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       },
     );
 
-    let order;
     let encoded;
 
-    let attempt = 0;
-
-    while (!order) {
-      try {
-        if (currency) {
-          encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission, currency).encodeABI();
-        } else {
-          encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission).encodeABI();
-        }
-
-        const block = await this.web3.eth.getBlock('latest');
-        let gasLimit = _.round(block.gasLimit / block.transactions.length);
-
-        if (gasLimit === Infinity || !gasLimit) {
-          gasLimit = 500000;
-        }
-
-        const txCount = await this.web3.eth.getTransactionCount(ownerAddress, 'latest');
-
-        const tx = {
-          gas: gasLimit,
-          gasPrice: 15000000000,
-          from: ownerAddress,
-          to: contracts[SmartEventContractType.SNAKE_BATTLE],
-          data: encoded,
-          nonce: txCount,
-        };
-
-        this.logger.log(tx);
-
-        const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
-        order = await this.web3.eth.sendSignedTransaction(signed.rawTransaction);
-
-        this.client
-          .emit(TransactionEventPattern.INIT_ORDER, {
-            id: data.transaction,
-            operation: order.transactionHash,
-          })
-          .toPromise();
-
-        this.currentOrder = {
-          transactionHash: order.transactionHash,
-          ...this.currentOrder,
-        };
-      } catch (e) {
-        const stringError = stringify(e);
-        this.logger.error(
-          `ERROR: ${JSON.stringify(e)}.\n` +
-            'Service: smart-stats\n' +
-            'Method: createOrder.\n' +
-            `Exception:${stringError === '{}' ? e : stringError}`,
-        );
-
-        const gasLimitError = /gasLimit/gi.test(e.message);
-        const infinityError = /infinity/gi.test(e.message);
-        const smartError = !_.isEmpty(e.receipt);
-        const nullData = _.isEmpty(e.data);
-
-        // если ошибка не связана с газом (gasLimit), Infinity (тоже газ) и со смартом (в ответе есть receipt)
-        if (!gasLimitError && !infinityError && !smartError && !nullData) {
-          // await this.reConnectWEb3Smart();
-        }
-
-        const ms = attempt * 1000 <= 5000 ? 5000 : attempt * 1000; // попытка умноженная на секунду, но не менее 5 секунд
-        await new Promise((resolve) => setTimeout(resolve, ms));
-        attempt++;
-      }
+    if (currency) {
+      encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission, currency).encodeABI();
+    } else {
+      encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission).encodeABI();
     }
-    return order;
+
+    const block = await this.web3.eth.getBlock('latest');
+    let gasLimit = _.round(block.gasLimit / block.transactions.length);
+
+    if (gasLimit === Infinity || !gasLimit) {
+      gasLimit = 500000;
+    }
+
+    const txCount = await this.web3.eth.getTransactionCount(ownerAddress, 'latest');
+
+    const tx = {
+      gas: gasLimit,
+      gasPrice: 15000000000,
+      from: ownerAddress,
+      to: contracts[SmartEventContractType.SNAKE_BATTLE],
+      data: encoded,
+      nonce: txCount,
+    };
+
+    this.logger.log(tx);
+
+    const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
+    return this.web3.eth.sendSignedTransaction(signed.rawTransaction);
   }
 
   private async listenEvents() {
@@ -201,14 +178,16 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     while (true) {
       try {
         const currentBlock = await this.web3.eth.getBlockNumber();
+        if (!currentBlock) {
+          await new Promise((resolve) => setTimeout(resolve, 5000));
+          continue;
+        }
 
         if (currentBlock - fromBlock > 3000) {
           toBlock = fromBlock + 2000;
         } else {
           toBlock = currentBlock - 1;
         }
-
-        if (toBlock <= 0) toBlock = 2000;
 
         if (fromBlock !== toBlock && fromBlock < toBlock) {
           await Promise.all(
@@ -219,12 +198,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
                 for (const smart of smarts) {
                   this.logger.log(smart);
                   if (_.includes(_.values(SmartEventType), smart.event)) {
-                    const conditionCreatedCurrentOrder =
-                      smart.event === SmartEventType.CREATE_ORDER &&
-                      smart.transactionHash === this.currentOrder.transactionHash;
-
-                    if (conditionCreatedCurrentOrder) {
-                      this.currentOrder = null;
+                    if (smart.transactionHash === this.currentOrderHash) {
+                      this.currentOrderHash = null;
                     }
 
                     this.client.emit(SmartStatsEventPattern.NEW, smart).toPromise();
@@ -279,7 +254,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
         ),
       );
 
-    this.minBalance = this.web3.utils.toWei('0.03');
+    this.minBalance = BigInt(this.web3.utils.toWei('0.0015'));
     this.ownerAddress = this.configService.get('web3.wallet.address');
     this.ownerPrivateKey = this.configService.get('web3.wallet.privateKey');
     this.web3.eth.accounts.wallet.add(this.ownerPrivateKey);

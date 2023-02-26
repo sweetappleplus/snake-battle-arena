@@ -8,5 +8,4 @@ export interface ISmartWithdraw {
   commission?: string;
   currency: string;
   transactionHash?: string;
-  transaction?: string;
 }
