@@ -119,14 +119,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     const { walletAddress, amount, commission, currency } = data;
     this.logger.log(data);
 
-    const ownerAddress = this.configService.get('web3.wallet.address');
-    const ownerPrivateKey = this.configService.get('web3.wallet.privateKey');
-
     const contracts = this.configService.get('web3.contracts');
     const abis = this.configService.get('web3.ABIs');
-
-    this.web3.eth.accounts.wallet.add(ownerPrivateKey);
-    this.web3.defaultAccount = ownerAddress;
 
     const contract = new this.web3.eth.Contract(
       abis[SmartEventContractType.SNAKE_BATTLE],
@@ -139,9 +133,11 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     let encoded;
 
     if (currency) {
-      encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission, currency).encodeABI();
+      encoded = contract.methods
+        .createOrder(walletAddress, amount, this.ownerAddress, commission, currency)
+        .encodeABI();
     } else {
-      encoded = contract.methods.createOrder(walletAddress, amount, ownerAddress, commission).encodeABI();
+      encoded = contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission).encodeABI();
     }
 
     const block = await this.web3.eth.getBlock('latest');
@@ -151,12 +147,12 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       gasLimit = 500000;
     }
 
-    const txCount = await this.web3.eth.getTransactionCount(ownerAddress, 'latest');
+    const txCount = await this.web3.eth.getTransactionCount(this.ownerAddress, 'latest');
 
     const tx = {
       gas: gasLimit,
       gasPrice: 15000000000,
-      from: ownerAddress,
+      from: this.ownerAddress,
       to: contracts[SmartEventContractType.SNAKE_BATTLE],
       data: encoded,
       nonce: txCount,
@@ -164,7 +160,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
     this.logger.log(tx);
 
-    const signed = await this.web3.eth.accounts.signTransaction(tx, ownerPrivateKey);
+    const signed = await this.web3.eth.accounts.signTransaction(tx, this.ownerPrivateKey);
     return this.web3.eth.sendSignedTransaction(signed.rawTransaction);
   }
 
