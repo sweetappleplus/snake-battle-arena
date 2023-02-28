@@ -210,7 +210,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
             `Exception:${e}`,
         );
       }
-      await new Promise((res) => setTimeout(res, 2500));
+      await new Promise((res) => setTimeout(res, 5000));
     }
   }
 
