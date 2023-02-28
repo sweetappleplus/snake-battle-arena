@@ -10,7 +10,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import _ from 'lodash';
 import { ConfigService } from '@nestjs/config';
-import stringify from 'json-stringify-pretty-compact';
 import { SmartEventContractType, SmartEventType } from '../../../lib/enums/models/smart-event.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 import { ITransaction } from '../../../lib/interfaces/models/transaction.interface';
@@ -87,12 +86,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
             this.currentOrderHash = order.transactionHash;
           } catch (e) {
             this.currentOrderHash = null;
-            const stringError = stringify(e);
             this.logger.error(
-              `ERROR: ${JSON.stringify(e)}.\n` +
-                'Service: smart-stats\n' +
-                'Method: createOrder.\n' +
-                `Exception:${stringError === '{}' ? e : stringError}`,
+              `ERROR: ${JSON.stringify(e)}.\n` + 'Service: smart-stats\n' + 'Method: createOrder.\n' + `Exception:${e}`,
             );
 
             await new Promise((resolve) => setTimeout(resolve, 5000));
