@@ -2,7 +2,7 @@ import { ITransactionCreate } from '../service/transaction.service.interface';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 import { Currency } from '../../../lib/enums/common.enums';
-import { TransactionType } from '../../../lib/enums/transaction.enums';
+import { TransactionStatusType, TransactionType } from '../../../lib/enums/transaction.enums';
 
 export class TransactionCreateDto implements ITransactionCreate {
   @ApiProperty()
@@ -33,4 +33,9 @@ export class TransactionCreateDto implements ITransactionCreate {
   @IsNotEmpty()
   @IsEnum(TransactionType)
   type: TransactionType;
+
+  @ApiProperty({ enum: TransactionStatusType, enumName: 'TransactionStatusType', required: false })
+  @IsOptional()
+  @IsEnum(TransactionStatusType)
+  status?: TransactionStatusType;
 }

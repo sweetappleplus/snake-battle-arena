@@ -1,11 +1,12 @@
-import { IsBoolean, IsNotEmpty, IsNumber, IsString } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsNumber, IsString, IsUUID } from 'class-validator';
 import { ApiProperty, IntersectionType } from '@nestjs/swagger';
-import { IAccount, IAccountBase } from 'lib/interfaces/models/account.interface';
+import { IAccount, IAccountBase, IAccountShort } from 'lib/interfaces/models/account.interface';
 import { LangFieldDto } from '../lang-field.dto';
 import { WalletAddressFieldDto } from '../wallet-address-field.dto';
 import { BlockedFieldDto } from '../blocked-field.dto';
 import { BaseDto } from '../base.dto';
 import { NicknameFieldDto } from '../nickname-field.dto';
+import { Exclude, Expose } from 'class-transformer';
 
 export class AccountBaseDto
   extends IntersectionType(
@@ -80,6 +81,11 @@ export class AccountBaseDto
   @IsNumber()
   @IsNotEmpty()
   @ApiProperty()
+  draws: number;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @ApiProperty()
   games: number;
 
   @IsNumber()
@@ -99,3 +105,18 @@ export class AccountBaseDto
 }
 
 export class AccountDto extends IntersectionType(BaseDto, AccountBaseDto) implements IAccount {}
+
+@Exclude()
+export class AccountShortDto implements IAccountShort {
+  @Expose()
+  @IsNotEmpty()
+  @ApiProperty()
+  @IsUUID()
+  id: string;
+
+  @Expose()
+  @IsString()
+  @IsNotEmpty()
+  @ApiProperty()
+  nickname: string;
+}

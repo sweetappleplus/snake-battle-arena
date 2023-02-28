@@ -52,18 +52,29 @@ export const config = () => ({
     employee: process.env.EMPLOYEE_PASSWORD_STATIC_SALT || 'gVkYp3s6v9y$B&E)H+MbQeThWmZq4t7w',
   },
   whiteListIp: [],
-  chainId: process.env.CHAIN_ID || 97,
+  chainId: _.toNumber(process.env.CHAIN_ID) || 97,
+  game: {
+    commissionOnWinnings: _.toNumber(process.env.COMMISSION_OM_WINNINGS) || 5,
+    timeoutWaitingAutoBattle: _.toNumber(process.env.TIMEOUT_WAITINNG_AUTO_BATTLE_IN_MINUTES) || 360,
+    ticketsToList: _.toNumber(process.env.TICKETS_TO_LIST) || 5,
+    hashBet: {
+      bnb: [0.004, 0.017, 0.033, 0.17, 0.33],
+      snk: [4000, 20000, 40000, 200000, 400000],
+      busd: [1, 5, 10, 50, 100],
+    },
+  },
   web3: {
-    urls: _.split(process.env.SMART_EVENT_URLS, ','),
+    wallet: {
+      address: process.env.WALLET_ADDRESS_ADMIN,
+      privateKey: process.env.PRIVATE_KEY_ADMIN,
+    },
+    tokens: {
+      busd: process.env.BUSD_TOKEN,
+      snk: process.env.SNK_TOKEN,
+    },
+    url: process.env.SMART_EVENT_URL,
     contracts: {
-      [SmartEventContractType.SNAKE_BATTLE]: '0x65659cF2958b8872129450171B02af277c82f640',
-      // [SmartEventContractType.ARTIFACT_SHOP]: '0xa64054fBa4DF4229e3A0DA33bda3399202648296',
-      // [SmartEventContractType.SNAKE_EGGS_SHOP]: '0x46Fa562b41C4e9c941b7b6B01C627C9feB825a3B',
-      // "snakeArtifactsNFT": "0x4021A841F33b037Bd25c8eDF84D668d44c7aFB2a",
-      // "snakeEggsNFT": "0xac531FC69C64f7fd8E5BeA674FF8c2fd38c3734f",
-      // "snakesNFT": "0x60eeA3b56dCb94b2FF00167e53C4714DbBeC7952",
-      //"nftManager": "0xb57f85cab3942b673c1aca56733bd2b311bdb994",
-      //"snakeP2P": "0x08b131392c9424d520862450c9a6a6F5D104247a"
+      [SmartEventContractType.SNAKE_BATTLE]: process.env.SMART_ADDRES_SNAKE_BATTLE,
     },
     ABIs: {
       [SmartEventContractType.SNAKE_BATTLE]: [

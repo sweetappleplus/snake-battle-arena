@@ -1,11 +1,11 @@
 export interface ISmartService {
-  withdraw(data: ISmartWithdraw): Promise<any>;
+  createOrder(data: ISmartWithdraw): Promise<any>;
 }
 
 export interface ISmartWithdraw {
-  recipient: string;
-  amountRecipient: number;
-  recipientCommision?: string;
-  amountCommision?: number;
+  walletAddress: string;
+  amount: string;
+  commission?: string;
   currency: string;
+  transactionHash?: string;
 }

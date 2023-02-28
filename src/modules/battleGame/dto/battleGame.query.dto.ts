@@ -6,6 +6,7 @@ import { Type } from 'class-transformer';
 import { PaginateDto } from '../../../lib/dto/paginate.dto';
 import { IPaginateOptions } from '../../../lib/interfaces/paginate.interface';
 import { BaseServiceOptionsDto } from '../../../lib/dto/base.service.options.dto';
+import { StringToBoolean } from '../../../lib/utils/transform.utils';
 
 export class BattleGameQueryDto extends IdFieldQueryDto implements IBattleGameEntityQuery {
   @ApiProperty({ required: false })
@@ -14,12 +15,14 @@ export class BattleGameQueryDto extends IdFieldQueryDto implements IBattleGameEn
   battle?: string;
 
   @ApiProperty({ required: false })
+  @StringToBoolean()
   @IsBoolean()
   @IsOptional()
   @Type(() => Boolean)
   winner?: boolean;
 
   @ApiProperty({ required: false })
+  @StringToBoolean()
   @IsBoolean()
   @IsOptional()
   @Type(() => Boolean)
@@ -27,6 +30,7 @@ export class BattleGameQueryDto extends IdFieldQueryDto implements IBattleGameEn
 
   @ApiProperty({ required: false })
   @IsBoolean()
+  @StringToBoolean()
   @IsOptional()
   @Type(() => Boolean)
   leave?: boolean;

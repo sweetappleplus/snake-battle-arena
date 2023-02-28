@@ -1,23 +1,33 @@
-import { Column, Entity, ManyToOne } from 'typeorm';
+import { Column, Entity, ManyToOne, OneToMany } from 'typeorm';
 import { BaseEntity } from 'lib/services/base/base.entity';
-import { IAccount } from '../../../lib/interfaces/models/account.interface';
+import { IAccount, IAccountShort } from '../../../lib/interfaces/models/account.interface';
 import _ from 'lodash';
 import { Currency } from '../../../lib/enums/common.enums';
 import { IBattle } from '../../../lib/interfaces/models/battle.interface';
+import { BattleGame } from '../../battleGame/service/battleGame.entity';
 
 @Entity()
 export class Battle extends BaseEntity implements IBattle {
   @ManyToOne('Account')
-  creator: string | IAccount;
+  creator: IAccount & IAccountShort & string;
 
   @Column({
     transformer: {
-      to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => value * 1e18,
+      to: (value: any) => {
+        if (value) {
+          if (_.isObject(value)) {
+            return value;
+          }
+          return Number(value) / 1e18;
+        }
+
+        return 0;
+      },
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
-    precision: 18,
-    scale: 15,
+    precision: 12,
+    scale: 5,
     default: 0,
   })
   amount: number;
@@ -32,10 +42,13 @@ export class Battle extends BaseEntity implements IBattle {
   party: number;
 
   @ManyToOne('Account')
-  winner: string | IAccount;
+  winner: IAccount & IAccountShort & string;
 
-  @Column({ nullable: false })
+  @Column({ nullable: false, default: 0 })
   players: number;
+
+  @OneToMany(() => BattleGame, (battleGame) => battleGame.battle)
+  battleGames?: BattleGame[];
 
   @Column({ nullable: true })
   password?: string;

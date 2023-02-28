@@ -1,6 +1,9 @@
 {
   "name": "crypto-snake-battle-arena",
   "version": "1.0.0",
+  "engines": {
+    "node": "14.20"
+  },
   "description": "Crypto snake battle arena",
   "license": "MIT",
   "scripts": {
@@ -32,7 +35,7 @@
     "@nestjs/core": "8.4.4",
     "@nestjs/event-emitter": "^1.1.0",
     "@nestjs/jwt": "8.0.0",
-    "@nestjs/microservices": "7.6.18",
+    "@nestjs/microservices": "8.0.8",
     "@nestjs/passport": "8.2.1",
     "@nestjs/platform-express": "8.4.3",
     "@nestjs/platform-socket.io": "^8.4.4",
@@ -65,7 +68,6 @@
     "nats": "1.4.12",
     "nest-router": "^1.0.9",
     "nestjs-socket.io-client": "^1.0.5",
-    "npm-run-all": "^4.1.5",
     "passport": "^0.4.1",
     "passport-jwt": "^4.0.0",
     "passport-local": "^1.0.0",

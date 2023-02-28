@@ -16,6 +16,7 @@ export interface IAccountBase extends IWalletAddressField, IBlockedField, ILangF
   tickets: number;
   wins: number;
   loses: number;
+  draws: number;
   games: number;
   listGame: number;
   firstGame: number;
@@ -24,3 +25,5 @@ export interface IAccountBase extends IWalletAddressField, IBlockedField, ILangF
 }
 
 export interface IAccount extends IEntity, IAccountBase {}
+
+export interface IAccountShort extends Pick<IAccount, 'id' | 'nickname'> {}

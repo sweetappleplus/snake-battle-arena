@@ -28,11 +28,11 @@ export class Account extends BaseEntity implements IAccount {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => value * 1e18,
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
     precision: 18,
-    scale: 15,
+    scale: 9,
     default: 0,
   })
   snk: number;
@@ -40,11 +40,11 @@ export class Account extends BaseEntity implements IAccount {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => value * 1e18,
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
     precision: 18,
-    scale: 15,
+    scale: 9,
     default: 0,
   })
   esnk: number;
@@ -52,11 +52,11 @@ export class Account extends BaseEntity implements IAccount {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => value * 1e18,
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
-    precision: 18,
-    scale: 15,
+    precision: 10,
+    scale: 5,
     default: 0,
   })
   bnb: number;
@@ -64,11 +64,11 @@ export class Account extends BaseEntity implements IAccount {
   @Column({
     transformer: {
       to: (value: bigint) => (value ? Number(value) / 1e18 : 0),
-      from: (value) => value * 1e18,
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
-    precision: 18,
-    scale: 15,
+    precision: 10,
+    scale: 5,
     default: 0,
   })
   ebnb: number;
@@ -78,11 +78,11 @@ export class Account extends BaseEntity implements IAccount {
       to: (value: bigint) => {
         return value ? Number(value) / 1e18 : 0;
       },
-      from: (value) => value * 1e18,
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
-    precision: 18,
-    scale: 15,
+    precision: 12,
+    scale: 5,
     default: 0,
   })
   busd: number;
@@ -92,11 +92,11 @@ export class Account extends BaseEntity implements IAccount {
       to: (value: bigint) => {
         return value ? Number(value) / 1e18 : 0;
       },
-      from: (value) => value * 1e18,
+      from: (value) => _.ceil(value * 1e18),
     },
     type: 'decimal',
-    precision: 18,
-    scale: 15,
+    precision: 12,
+    scale: 5,
     default: 0,
   })
   ebusd: number;
@@ -111,6 +111,9 @@ export class Account extends BaseEntity implements IAccount {
   loses: number;
 
   @Column({ default: 0, nullable: false })
+  draws: number;
+
+  @Column({ default: 0, nullable: false })
   games: number;
 
   @Column({ default: 0, nullable: false })
@@ -119,7 +122,7 @@ export class Account extends BaseEntity implements IAccount {
   @Column({ default: 0, nullable: false })
   firstGame: number;
 
-  @Column({ default: true, nullable: false })
+  @Column({ default: false, nullable: false })
   withdrawBlocked: boolean;
 
   @Column({ default: false, nullable: false })

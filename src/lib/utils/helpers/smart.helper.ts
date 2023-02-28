@@ -12,3 +12,16 @@ export const getTokenFromContract = (contract: string) => {
 
   return currency;
 };
+
+export const getContractByToken = (currency: string) => {
+  switch (currency) {
+    case 'bnb':
+      return;
+    case 'busd':
+      return '0xe9e7cea3dedca5984780bafc599bd69add087d56';
+    case 'snk':
+      return '0x53a38d12b84a7413eda4b1206a7a28b59aed9850';
+    default:
+      return;
+  }
+};

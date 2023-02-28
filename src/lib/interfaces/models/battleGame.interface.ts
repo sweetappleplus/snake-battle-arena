@@ -1,10 +1,10 @@
 import { IEntity } from '../entity.interface';
-import { IAccount } from './account.interface';
+import { IAccount, IAccountShort } from './account.interface';
 import { IBattle } from './battle.interface';
 
 export interface IBattleGameBase {
-  battle: string | IBattle;
-  account: string | IAccount;
+  battle: string & IBattle;
+  account: string & IAccount & IAccountShort;
   score: number;
   winner: boolean;
   finish: boolean;
@@ -18,3 +18,14 @@ export interface IBattleGameBase {
 }
 
 export interface IBattleGame extends IEntity, IBattleGameBase {}
+
+export interface IBattleGameSite extends Omit<IBattleGame, 'battle' | 'account'> {}
+
+export interface IBattleGameOwnerBattle
+  extends Pick<IBattleGameSite, 'id' | 'score' | 'winner' | 'finish' | 'start' | 'leave' | 'rating'> {
+  account: IAccountShort;
+}
+
+export interface IBattleGameInfoBattle extends Omit<IBattleGame, 'account' | 'battle'> {
+  account: IAccountShort;
+}

@@ -11,13 +11,22 @@ import { Repository } from 'typeorm';
 import _ from 'lodash';
 import { ConfigService } from '@nestjs/config';
 import stringify from 'json-stringify-pretty-compact';
-import { SmartEventType } from '../../../lib/enums/models/smart-event.enums';
+import { SmartEventContractType, SmartEventType } from '../../../lib/enums/models/smart-event.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
+import { ITransaction } from '../../../lib/interfaces/models/transaction.interface';
+import { TransactionEventPattern, TransactionPattern } from '../../../lib/enums/models/transaction.enums';
+import { TransactionStatusType, TransactionType } from '../../../lib/enums/transaction.enums';
+import { Cron, CronExpression } from '@nestjs/schedule';
 
 @Injectable()
 export class SmartService extends BaseService<ISmart, Smart> implements ISmartService {
   private readonly logger: Logger = new Logger();
   private web3: Web3;
+  private ownerAddress: string;
+  private ownerPrivateKey: string;
+  private accountBalance: bigint;
+  private minBalance: bigint;
+  private currentOrderHash: string;
 
   constructor(
     private readonly configService: ConfigService,
@@ -28,83 +37,148 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   }
 
   async onApplicationBootstrap(): Promise<void> {
+    await this.connectWeb3();
+
     this.listenEvents();
     await super.onApplicationBootstrap();
+
+    await this.checkAccountBalance();
+    this.checkTransactions();
   }
 
-  async withdraw(data: ISmartWithdraw) {
-    data;
-    //   const { recipient, amountRecipient, recipientCommision, amountCommision, currency: curr } = data;
-    //
-    //   const contracts = this.configService.get('web3.contracts');
-    //   const abis = this.configService.get('web3.ABIs');
-    //
-    //   const contract = new this.web3.eth.Contract(
-    //     abis[SmartEventContractType.SNAKE_BATTLE],
-    //     contracts[SmartEventContractType.SNAKE_BATTLE],
-    //     {
-    //       from: this.web3.eth.defaultAccount,
-    //     },
-    //   );
-    //
-    //   const params = {
-    //     walletAddress: recipient,
-    //     amount: amountRecipient,
-    //     owner: recipientCommision,
-    //     commission: amountCommision,
-    //     currency: curr,
-    //   };
-    //
-    //   // const { walletAddress, amount, owner, commission, currency } = params;
-    //
-    //   // console.log('params', params);
-    //   try {
-    //     // const encoded = contract.methods.createOrder(walletAddress, amount, owner, commission, currency).encodeABI();
-    //     // var block = await this.web3.eth.getBlock('latest');
-    //     // var gasLimit = Math.round(block.gasLimit / block.transactions.length) || 500000;
-    //     // var tx = {
-    //     //   gas: gasLimit || 500000,
-    //     //   to: walletAddress,
-    //     //   data: encoded,
-    //     // };
-    //     // this.web3.eth.accounts
-    //     //   .signTransaction(tx, '1e53161b7fa0931fa854a8efa1f9da7a39bd9e543d6d5215e5315eae60e290ad')
-    //     //   .then((signed) => {
-    //     //     // this.web3.eth.sendSignedTransaction(signed.rawTransaction).on('receipt', console.log);
-    //     //   });
-    //     // await this.web3.eth.accounts.wallet.add('1e53161b7fa0931fa854a8efa1f9da7a39bd9e543d6d5215e5315eae60e290ad');
-    //     // const res = await contract.methods.createOrder(walletAddress, amount, owner, commission, currency).send({
-    //     //   from: '0x4A8D14fDda66D0aAB32cFe25f29e00a97Ab89b94',
-    //     //   gas: 500000,
-    //     // });
-    //     // console.log('res', res);
-    //     // return res;
-    //   } catch (e) {
-    //     // console.log('e', e);
-    //   }
+  @Cron(CronExpression.EVERY_MINUTE)
+  async checkAccountBalance() {
+    this.accountBalance = BigInt(await this.web3.eth.getBalance(this.ownerAddress));
+
+    const accountBalanceFromWei = parseFloat(this.web3.utils.fromWei(this.accountBalance.toString()));
+    const minBalanceFromWei = parseFloat(this.web3.utils.fromWei(this.minBalance.toString()));
+    this.logger.log(
+      `Admin balance =>  ${accountBalanceFromWei}, left ~ ${accountBalanceFromWei / minBalanceFromWei} transactions`,
+    );
+  }
+
+  protected async checkTransactions() {
+    while (true) {
+      if (!this.currentOrderHash && this.accountBalance >= this.minBalance) {
+        const transaction: ITransaction = await this.client
+          .send(TransactionPattern.FIND_ONE, {
+            query: {
+              status: TransactionStatusType.AWAIT,
+              type: TransactionType.WITHDRAW,
+            },
+            options: {
+              include: ['account'],
+            },
+          })
+          .toPromise();
+
+        if (transaction.id) {
+          try {
+            const order = await this.createOrder(this.prepareTransaction(transaction));
+
+            this.client
+              .emit(TransactionEventPattern.INIT_ORDER, {
+                id: transaction.id,
+                operation: order.transactionHash,
+              })
+              .toPromise();
+
+            this.currentOrderHash = order.transactionHash;
+          } catch (e) {
+            this.currentOrderHash = null;
+            const stringError = stringify(e);
+            this.logger.error(
+              `ERROR: ${JSON.stringify(e)}.\n` +
+                'Service: smart-stats\n' +
+                'Method: createOrder.\n' +
+                `Exception:${stringError === '{}' ? e : stringError}`,
+            );
+
+            await new Promise((resolve) => setTimeout(resolve, 5000));
+          }
+        }
+      }
+
+      await new Promise((res) => setTimeout(res, 1000));
+    }
+  }
+
+  private prepareTransaction(transaction: ITransaction): ISmartWithdraw {
+    const tokens = this.configService.get('web3.tokens');
+    const currency = tokens[transaction.currency];
+
+    return {
+      walletAddress: transaction.account.walletAddress,
+      amount: BigInt(transaction.amount).toString(),
+      commission: BigInt(transaction.commission).toString(),
+      currency,
+    };
+  }
+
+  async createOrder(data: ISmartWithdraw) {
+    const { walletAddress, amount, commission, currency } = data;
+    this.logger.log(data);
+
+    const contracts = this.configService.get('web3.contracts');
+    const abis = this.configService.get('web3.ABIs');
+
+    const contract = new this.web3.eth.Contract(
+      abis[SmartEventContractType.SNAKE_BATTLE],
+      contracts[SmartEventContractType.SNAKE_BATTLE],
+      {
+        from: this.web3.eth.defaultAccount,
+      },
+    );
+
+    let encoded;
+
+    if (currency) {
+      encoded = contract.methods
+        .createOrder(walletAddress, amount, this.ownerAddress, commission, currency)
+        .encodeABI();
+    } else {
+      encoded = contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission).encodeABI();
+    }
+
+    const block = await this.web3.eth.getBlock('latest');
+    let gasLimit = _.round(block.gasLimit / block.transactions.length);
+
+    if (gasLimit === Infinity || !gasLimit) {
+      gasLimit = 500000;
+    }
+
+    const txCount = await this.web3.eth.getTransactionCount(this.ownerAddress, 'latest');
+
+    const tx = {
+      gas: gasLimit,
+      gasPrice: 15000000000,
+      from: this.ownerAddress,
+      to: contracts[SmartEventContractType.SNAKE_BATTLE],
+      data: encoded,
+      nonce: txCount,
+    };
+
+    this.logger.log(tx);
+
+    const signed = await this.web3.eth.accounts.signTransaction(tx, this.ownerPrivateKey);
+    return this.web3.eth.sendSignedTransaction(signed.rawTransaction);
   }
 
   private async listenEvents() {
     const contracts = this.configService.get('web3.contracts');
     const abis = this.configService.get('web3.ABIs');
 
-    await this.connectWeb3();
-
-    const res = await this.web3.eth.accounts.privateKeyToAccount(
-      '1e53161b7fa0931fa854a8efa1f9da7a39bd9e543d6d5215e5315eae60e290ad',
-    );
-    // console.log('res', res);
-
-    // const wall = await this.web3.eth.accounts.wallet.add(res);
-    // console.log('wall', wall);
-
-    this.web3.eth.defaultAccount = res.address;
-
     let fromBlock = await this.initFromBlock();
+
     let toBlock = fromBlock;
     while (true) {
       try {
         const currentBlock = await this.web3.eth.getBlockNumber();
+        if (!currentBlock) {
+          await new Promise((resolve) => setTimeout(resolve, 5000));
+          continue;
+        }
+
         if (currentBlock - fromBlock > 3000) {
           toBlock = fromBlock + 2000;
         } else {
@@ -118,7 +192,12 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
               const smarts = await contract.getPastEvents('AllEvents', { fromBlock, toBlock });
               if (smarts?.length) {
                 for (const smart of smarts) {
+                  this.logger.log(smart);
                   if (_.includes(_.values(SmartEventType), smart.event)) {
+                    if (smart.transactionHash === this.currentOrderHash) {
+                      this.currentOrderHash = null;
+                    }
+
                     this.client.emit(SmartStatsEventPattern.NEW, smart).toPromise();
                   }
                 }
@@ -138,7 +217,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
             'Method: listenWeb3Events.\n' +
             `Exception:${stringError === '{}' ? e : stringError}`,
         );
-        await this.connectWeb3();
       }
       await new Promise((res) => setTimeout(res, 1000));
     }
@@ -154,25 +232,28 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     return model.lastBlock;
   }
 
-  private async connectWeb3(): Promise<Web3> {
-    const urls: string[] = this.configService.get('web3.urls');
+  private async connectWeb3(): Promise<void> {
+    const url: string = this.configService.get('web3.url');
 
-    if (!urls?.length) {
+    if (!url) {
       this.logger.error('Smart stats urls is empty.');
       // await this.shutdownService.shutdown();
     }
 
-    while (true) {
-      for (const url of urls) {
-        this.web3 = new Web3(url);
-        if (await this.web3.eth.net.isListening().catch(() => false)) {
-          return;
-        }
-      }
+    this.web3 = new Web3(url);
+    this.logger.log(`Web3 smart connect to ${url}`);
+    await this.web3.eth.net
+      .isListening()
+      .catch(async (e) =>
+        this.logger.error(
+          `ERROR: ${JSON.stringify(e)}.\n` + 'Service: smart-stats\n' + 'Method: connectWeb3.\n' + `Exception:${e}`,
+        ),
+      );
 
-      this.logger.error('All Web3 urls connections failed.');
-
-      await new Promise((res) => setTimeout(res, 5000));
-    }
+    this.minBalance = BigInt(this.web3.utils.toWei('0.0015'));
+    this.ownerAddress = this.configService.get('web3.wallet.address');
+    this.ownerPrivateKey = this.configService.get('web3.wallet.privateKey');
+    this.web3.eth.accounts.wallet.add(this.ownerPrivateKey);
+    this.web3.defaultAccount = this.ownerAddress;
   }
 }
