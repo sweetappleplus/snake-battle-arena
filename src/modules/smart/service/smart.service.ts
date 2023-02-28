@@ -27,6 +27,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   private accountBalance: bigint;
   private minBalance: bigint;
   private currentOrderHash: string;
+  private contract;
 
   constructor(
     private readonly configService: ConfigService,
@@ -165,9 +166,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   }
 
   private async listenEvents() {
-    const contracts = this.configService.get('web3.contracts');
-    const abis = this.configService.get('web3.ABIs');
-
     let fromBlock = await this.initFromBlock();
 
     let toBlock = fromBlock;
@@ -186,36 +184,30 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
         }
 
         if (fromBlock !== toBlock && fromBlock < toBlock) {
-          await Promise.all(
-            _.map(_.keys(contracts), async (name) => {
-              const contract = new this.web3.eth.Contract(abis[name], contracts[name]);
-              const smarts = await contract.getPastEvents('AllEvents', { fromBlock, toBlock });
-              if (smarts?.length) {
-                for (const smart of smarts) {
-                  this.logger.log(smart);
-                  if (_.includes(_.values(SmartEventType), smart.event)) {
-                    if (smart.transactionHash === this.currentOrderHash) {
-                      this.currentOrderHash = null;
-                    }
-
-                    this.client.emit(SmartStatsEventPattern.NEW, smart).toPromise();
-                  }
+          const smarts = await this.contract.getPastEvents('AllEvents', { fromBlock, toBlock });
+          if (smarts?.length) {
+            for (const smart of smarts) {
+              this.logger.log(smart);
+              if (_.includes(_.values(SmartEventType), smart.event)) {
+                if (smart.transactionHash === this.currentOrderHash) {
+                  this.currentOrderHash = null;
                 }
+
+                this.client.emit(SmartStatsEventPattern.NEW, smart).toPromise();
               }
-            }),
-          );
+            }
+          }
 
           await this.updateOne({}, { lastBlock: toBlock + 1 });
 
           fromBlock = toBlock + 1;
         }
       } catch (e) {
-        const stringError = stringify(e);
         this.logger.error(
           `ERROR: ${JSON.stringify(e)}.\n` +
             'Service: smart-stats\n' +
             'Method: listenWeb3Events.\n' +
-            `Exception:${stringError === '{}' ? e : stringError}`,
+            `Exception:${e}`,
         );
       }
       await new Promise((res) => setTimeout(res, 1000));
@@ -249,6 +241,9 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           `ERROR: ${JSON.stringify(e)}.\n` + 'Service: smart-stats\n' + 'Method: connectWeb3.\n' + `Exception:${e}`,
         ),
       );
+
+    const contractConfig = this.configService.get('web3.contract');
+    this.contract = new this.web3.eth.Contract(contractConfig.abi, contractConfig.address);
 
     this.minBalance = BigInt(this.web3.utils.toWei('0.0015'));
     this.ownerAddress = this.configService.get('web3.wallet.address');
