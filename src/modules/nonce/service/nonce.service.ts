@@ -67,7 +67,7 @@ export class NonceService implements INonceService {
       signature: data.signature,
       data: {
         domain: {
-          chainId: this.configService.get<string>('chainId'),
+          chainId: this.configService.get<number>('chainId'),
           name: this.configService.get<string>('nonceMessageName'),
           version: '1',
         },
