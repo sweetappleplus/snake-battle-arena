@@ -10,7 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import _ from 'lodash';
 import { ConfigService } from '@nestjs/config';
-import { SmartEventContractType, SmartEventType } from '../../../lib/enums/models/smart-event.enums';
+import { SmartEventType } from '../../../lib/enums/models/smart-event.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 import { ITransaction } from '../../../lib/interfaces/models/transaction.interface';
 import { TransactionEventPattern, TransactionPattern } from '../../../lib/enums/models/transaction.enums';
@@ -26,6 +26,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   private accountBalance: bigint;
   private minBalance: bigint;
   private currentOrderHash: string;
+  private contractConfig: { address: string; abi: any };
   private contract;
 
   constructor(
@@ -115,25 +116,14 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     const { walletAddress, amount, commission, currency } = data;
     this.logger.log(data);
 
-    const contracts = this.configService.get('web3.contracts');
-    const abis = this.configService.get('web3.ABIs');
-
-    const contract = new this.web3.eth.Contract(
-      abis[SmartEventContractType.SNAKE_BATTLE],
-      contracts[SmartEventContractType.SNAKE_BATTLE],
-      {
-        from: this.web3.eth.defaultAccount,
-      },
-    );
-
     let encoded;
 
     if (currency) {
-      encoded = contract.methods
+      encoded = this.contract.methods
         .createOrder(walletAddress, amount, this.ownerAddress, commission, currency)
         .encodeABI();
     } else {
-      encoded = contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission).encodeABI();
+      encoded = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission).encodeABI();
     }
 
     const block = await this.web3.eth.getBlock('latest');
@@ -149,7 +139,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       gas: gasLimit,
       gasPrice: 15000000000,
       from: this.ownerAddress,
-      to: contracts[SmartEventContractType.SNAKE_BATTLE],
+      to: this.contractConfig.address,
       data: encoded,
       nonce: txCount,
     };
@@ -237,8 +227,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
         ),
       );
 
-    const contractConfig = this.configService.get('web3.contract');
-    this.contract = new this.web3.eth.Contract(contractConfig.abi, contractConfig.address);
+    this.contractConfig = this.configService.get('web3.contract');
+    this.contract = new this.web3.eth.Contract(this.contractConfig.abi, this.contractConfig.address);
 
     this.minBalance = BigInt(this.web3.utils.toWei('0.0015'));
     this.ownerAddress = this.configService.get('web3.wallet.address');
