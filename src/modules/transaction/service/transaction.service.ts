@@ -4,10 +4,11 @@ import { ITransaction } from '../../../lib/interfaces/models/transaction.interfa
 import { Transaction } from './transaction.entity';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { JoinOptions, Not, Repository } from 'typeorm';
+import { FindConditions, In, JoinOptions, LessThan, Not, Repository } from 'typeorm';
 import { TRANSACTION_CLIENT } from '../transaction.constants';
 import {
   ITransactionCreate,
+  ITransactionEntityQuery,
   ITransactionInit,
   ITransactionService,
   ITransactionWithdraw,
@@ -108,18 +109,10 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     );
   }
 
-  async createdOrder(data: ISmartEvent): Promise<ITransaction> {
-    const { recipient: walletAddress, amountRecipient: amount } = data.returnValues;
-
-    const accountDb: IAccount = await this.client
-      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { walletAddress } })
-      .toPromise();
-
+  async createdOrder(transactionHash: string): Promise<ITransaction> {
     return super.updateOne(
       {
-        status: TransactionStatusType.INIT,
-        account: accountDb.id,
-        amount,
+        operation: transactionHash,
       },
       {
         status: TransactionStatusType.CREATED,
@@ -170,6 +163,52 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
       status: Not(TransactionStatusType.SUCCESS),
       type: TransactionType.WITHDRAW,
     });
+  }
+
+  protected async makeQuery(findData: ITransactionEntityQuery) {
+    const query: FindConditions<Transaction> = {};
+
+    if (findData.id) {
+      query.id = findData.id;
+    }
+
+    if (findData.ids) {
+      query.id = In(findData.ids);
+    }
+
+    if (findData.operation) {
+      query.operation = findData.operation;
+    }
+
+    if (findData.account) {
+      query.account = findData.account;
+    }
+
+    if (findData.amount) {
+      query.amount = findData.amount;
+    }
+
+    if (findData.commission) {
+      query.commission = findData.commission;
+    }
+
+    if (findData.currency) {
+      query.currency = findData.currency;
+    }
+
+    if (findData.type) {
+      query.type = findData.type;
+    }
+
+    if (findData.status) {
+      query.status = findData.status;
+    }
+
+    if (findData.updateDateBefore) {
+      query.updateDate = LessThan(findData.updateDateBefore);
+    }
+
+    return query;
   }
 
   protected makeJoin(options?: IBaseServiceOptions) {

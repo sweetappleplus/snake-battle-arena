@@ -13,7 +13,7 @@ export interface ITransactionService {
 
   initOrder(data: ITransactionInit): Promise<ITransaction>;
 
-  createdOrder(data: ISmartEvent): Promise<ITransaction>;
+  createdOrder(transactionHash: string): Promise<ITransaction>;
 
   withdrawal(data: ISmartEvent): Promise<ITransaction>;
 
@@ -36,4 +36,5 @@ export interface ITransactionWithdraw {
 export interface ITransactionEntityQuery extends Partial<ITransactionBase> {
   id?: string;
   ids?: string[];
+  updateDateBefore?: Date;
 }

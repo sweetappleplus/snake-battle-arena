@@ -16,6 +16,7 @@ import { ITransaction } from '../../../lib/interfaces/models/transaction.interfa
 import { TransactionEventPattern, TransactionPattern } from '../../../lib/enums/models/transaction.enums';
 import { TransactionStatusType, TransactionType } from '../../../lib/enums/transaction.enums';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import moment from 'moment';
 
 @Injectable()
 export class SmartService extends BaseService<ISmart, Smart> implements ISmartService {
@@ -56,6 +57,30 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     this.logger.log(
       `Admin balance =>  ${accountBalanceFromWei}, left ~ ${accountBalanceFromWei / minBalanceFromWei} transactions`,
     );
+  }
+
+  @Cron(CronExpression.EVERY_MINUTE)
+  async checkInitTransaction() {
+    const transaction: ITransaction = await this.client
+      .send(TransactionPattern.FIND_ONE, {
+        query: {
+          status: TransactionStatusType.INIT,
+          type: TransactionType.WITHDRAW,
+          updateDateBefore: moment().subtract(10, 'minutes').toDate(),
+        },
+      })
+      .toPromise();
+
+    if (transaction.id) {
+      const externalTransaction = await this.getTransaction(transaction.operation);
+      if (externalTransaction?.status) {
+        this.client.emit(TransactionEventPattern.CREATE_ORDER, externalTransaction.transactionHash).toPromise();
+      }
+    }
+  }
+
+  protected async getTransaction(transactionHash) {
+    return this.web3.eth.getTransactionReceipt(transactionHash);
   }
 
   protected async checkTransactions() {

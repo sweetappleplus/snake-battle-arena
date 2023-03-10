@@ -19,8 +19,8 @@ export class TransactionEventController {
   }
 
   @CatcherEventPattern(TransactionEventPattern.CREATE_ORDER)
-  createOrder(dto: ISmartEvent) {
-    return this.service.createdOrder(dto);
+  createOrder(transactionHash: string) {
+    return this.service.createdOrder(transactionHash);
   }
 
   @CatcherEventPattern(TransactionEventPattern.WITHDRAWAL)
