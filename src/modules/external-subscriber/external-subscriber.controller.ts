@@ -6,7 +6,6 @@ import { ISmartEvent } from 'lib/interfaces/models/eth-event.interface';
 import { AccountEventPattern } from '../../lib/enums/models/account.enums';
 import { SmartEventType } from '../../lib/enums/models/smart-event.enums';
 import { TransactionEventPattern } from '../../lib/enums/models/transaction.enums';
-import { ITransactionInit } from '../transaction/service/transaction.service.interface';
 
 @Controller()
 export class ExternalSubscriberController {
@@ -19,7 +18,7 @@ export class ExternalSubscriberController {
         this.eventEmitter.emit(AccountEventPattern.DEPOSIT, dto);
         break;
       case SmartEventType.CREATE_ORDER:
-        this.eventEmitter.emit(TransactionEventPattern.CREATE_ORDER, dto.transactionHash);
+        this.eventEmitter.emit(TransactionEventPattern.CREATE_ORDER, dto);
         break;
       case SmartEventType.WITHDRAWAL:
         this.eventEmitter.emit(TransactionEventPattern.WITHDRAWAL, dto);
@@ -28,15 +27,5 @@ export class ExternalSubscriberController {
         this.eventEmitter.emit(SmartStatsEventPattern.NEW, dto);
         break;
     }
-  }
-
-  @CatcherExternalEventPattern(TransactionEventPattern.INIT_ORDER)
-  initOrder(dto: ITransactionInit) {
-    this.eventEmitter.emit(TransactionEventPattern.INIT_ORDER, dto);
-  }
-
-  @CatcherExternalEventPattern(TransactionEventPattern.CREATE_ORDER)
-  createdOrder(transactionHash: string) {
-    this.eventEmitter.emit(TransactionEventPattern.CREATE_ORDER, transactionHash);
   }
 }

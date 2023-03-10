@@ -13,7 +13,7 @@ import { ConfigService } from '@nestjs/config';
 import { SmartEventType } from '../../../lib/enums/models/smart-event.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 import { ITransaction } from '../../../lib/interfaces/models/transaction.interface';
-import { TransactionEventPattern, TransactionPattern } from '../../../lib/enums/models/transaction.enums';
+import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
 import { TransactionStatusType, TransactionType } from '../../../lib/enums/transaction.enums';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import moment from 'moment';
@@ -26,9 +26,22 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   private ownerPrivateKey: string;
   private accountBalance: bigint;
   private minBalance: bigint;
-  private currentOrderHash: string;
   private contractConfig: { address: string; abi: any };
   private contract;
+
+  private _currentOrderHash: { timeout: any; hash: string } = { timeout: undefined, hash: undefined };
+
+  get currentOrderHash() {
+    return this._currentOrderHash.hash;
+  }
+
+  set currentOrderHash(hash: string) {
+    clearTimeout(this._currentOrderHash.timeout);
+    this._currentOrderHash.hash = hash;
+    this._currentOrderHash.timeout = setTimeout(() => {
+      this._currentOrderHash.hash = undefined;
+    }, 1000 * 60);
+  }
 
   constructor(
     private readonly configService: ConfigService,
@@ -61,26 +74,30 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
   @Cron(CronExpression.EVERY_MINUTE)
   async checkInitTransaction() {
-    const transaction: ITransaction = await this.client
-      .send(TransactionPattern.FIND_ONE, {
-        query: {
-          status: TransactionStatusType.INIT,
-          type: TransactionType.WITHDRAW,
-          updateDateBefore: moment().subtract(10, 'minutes').toDate(),
-        },
+    const transactions: ITransaction[] = await this.client
+      .send(TransactionPattern.FIND_MANY, {
+        status: TransactionStatusType.INIT,
+        type: TransactionType.WITHDRAW,
+        updateDateBefore: moment().subtract(1, 'minutes').toDate(),
       })
       .toPromise();
 
-    if (transaction.id) {
-      const externalTransaction = await this.getTransaction(transaction.operation);
+    for (const transaction of transactions) {
+      const externalTransaction = await this.web3.eth.getTransactionReceipt(transaction.operation);
+      let status;
       if (externalTransaction?.status) {
-        this.client.emit(TransactionEventPattern.CREATE_ORDER, externalTransaction.transactionHash).toPromise();
+        status = TransactionStatusType.CREATED;
+      } else {
+        status = TransactionStatusType.AWAIT;
       }
-    }
-  }
 
-  protected async getTransaction(transactionHash) {
-    return this.web3.eth.getTransactionReceipt(transactionHash);
+      await this.client
+        .send(TransactionPattern.UPDATE_ONE, {
+          query: { id: transaction.id },
+          update: { status },
+        })
+        .toPromise();
+    }
   }
 
   protected async checkTransactions() {
@@ -102,10 +119,13 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           try {
             const order = await this.createOrder(this.prepareTransaction(transaction));
 
-            this.client
-              .emit(TransactionEventPattern.INIT_ORDER, {
-                id: transaction.id,
-                operation: order.transactionHash,
+            await this.client
+              .send(TransactionPattern.UPDATE_ONE, {
+                query: { id: transaction.id },
+                update: {
+                  operation: order.transactionHash,
+                  status: TransactionStatusType.INIT,
+                },
               })
               .toPromise();
 

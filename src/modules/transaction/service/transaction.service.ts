@@ -9,8 +9,8 @@ import { TRANSACTION_CLIENT } from '../transaction.constants';
 import {
   ITransactionCreate,
   ITransactionEntityQuery,
-  ITransactionInit,
   ITransactionService,
+  ITransactionUpdate,
   ITransactionWithdraw,
 } from './transaction.service.interface';
 import { ISmartEvent } from '../../../lib/interfaces/models/eth-event.interface';
@@ -34,6 +34,15 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
 
   async create(data: ITransactionCreate) {
     return super.create(data);
+  }
+
+  async findMany(findData: ITransactionEntityQuery): Promise<ITransaction[]> {
+    const query = await this.makeQuery(findData);
+    return this.repository.find(query);
+  }
+
+  async updateOne(findData: ITransactionEntityQuery, data: ITransactionUpdate): Promise<ITransaction> {
+    return super.updateOne(findData, data);
   }
 
   depositBalance(data: ISmartEvent, account: IAccount) {
@@ -97,22 +106,10 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     });
   }
 
-  async initOrder(transaction: ITransactionInit): Promise<ITransaction> {
+  async createdOrder(data: ISmartEvent): Promise<ITransaction> {
     return super.updateOne(
       {
-        id: transaction.id,
-      },
-      {
-        operation: transaction.operation,
-        status: TransactionStatusType.INIT,
-      },
-    );
-  }
-
-  async createdOrder(transactionHash: string): Promise<ITransaction> {
-    return super.updateOne(
-      {
-        operation: transactionHash,
+        operation: data.transactionHash,
       },
       {
         status: TransactionStatusType.CREATED,

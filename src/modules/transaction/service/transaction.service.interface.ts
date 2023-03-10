@@ -7,13 +7,15 @@ import { IBaseServiceOptions } from '../../../lib/services/base/base.service.int
 export interface ITransactionService {
   create(data: ITransactionCreate): Promise<ITransaction>;
 
+  updateOne(findData: ITransactionEntityQuery, data: ITransactionUpdate): Promise<ITransaction>;
+
+  findMany(findData: ITransactionEntityQuery): Promise<ITransaction[]>;
+
   findOne(findData: ITransactionEntityQuery, options?: IBaseServiceOptions): Promise<ITransaction | undefined>;
 
   depositBalance(data: ISmartEvent, account: IAccount): Promise<ITransaction>;
 
-  initOrder(data: ITransactionInit): Promise<ITransaction>;
-
-  createdOrder(transactionHash: string): Promise<ITransaction>;
+  createdOrder(data: ISmartEvent): Promise<ITransaction>;
 
   withdrawal(data: ISmartEvent): Promise<ITransaction>;
 
@@ -26,8 +28,6 @@ export interface ITransactionCreate extends Omit<ITransactionBase, 'account'> {
   account: string;
 }
 
-export interface ITransactionInit extends Pick<ITransaction, 'id' | 'operation'> {}
-
 export interface ITransactionWithdraw {
   currency: Currency;
   amount: number;
@@ -38,3 +38,5 @@ export interface ITransactionEntityQuery extends Partial<ITransactionBase> {
   ids?: string[];
   updateDateBefore?: Date;
 }
+
+export interface ITransactionUpdate extends Partial<Pick<ITransaction, 'status'>> {}
