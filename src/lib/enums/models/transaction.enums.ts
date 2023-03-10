@@ -1,6 +1,8 @@
 export enum TransactionPattern {
   CREATE = 'transaction.create',
   FIND_ONE = 'transaction.find.one',
+  FIND_MANY = 'transaction.find.many',
+  UPDATE_ONE = 'transaction.update.one',
 }
 
 export enum TransactionEventPattern {

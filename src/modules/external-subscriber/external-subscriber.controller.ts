@@ -6,7 +6,6 @@ import { ISmartEvent } from 'lib/interfaces/models/eth-event.interface';
 import { AccountEventPattern } from '../../lib/enums/models/account.enums';
 import { SmartEventType } from '../../lib/enums/models/smart-event.enums';
 import { TransactionEventPattern } from '../../lib/enums/models/transaction.enums';
-import { ITransactionInit } from '../transaction/service/transaction.service.interface';
 
 @Controller()
 export class ExternalSubscriberController {
@@ -28,10 +27,5 @@ export class ExternalSubscriberController {
         this.eventEmitter.emit(SmartStatsEventPattern.NEW, dto);
         break;
     }
-  }
-
-  @CatcherExternalEventPattern(TransactionEventPattern.INIT_ORDER)
-  initOrder(dto: ITransactionInit) {
-    this.eventEmitter.emit(TransactionEventPattern.INIT_ORDER, dto);
   }
 }
