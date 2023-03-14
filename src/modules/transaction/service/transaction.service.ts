@@ -118,14 +118,14 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
   }
 
   async withdrawal(data: ISmartEvent): Promise<ITransaction> {
-    const { recipient: walletAddress, amountRecipient: amount } = data.returnValues;
+    const { recipient: walletAddress } = data.returnValues;
 
     const accountDb: IAccount = await this.client
       .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { walletAddress } })
       .toPromise();
 
     const transaction = await super.updateOne(
-      { account: accountDb.id, amount, status: TransactionStatusType.CREATED },
+      { account: accountDb.id, status: TransactionStatusType.CREATED },
       {
         status: TransactionStatusType.SUCCESS,
       },
