@@ -30,6 +30,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   private contract;
 
   private _currentOrderHash: { timeout: any; hash: string } = { timeout: undefined, hash: undefined };
+  private _expiredOrder: { timeout: any; isExpired: boolean } = { timeout: undefined, isExpired: true };
 
   get currentOrderHash() {
     return this._currentOrderHash.hash;
@@ -41,6 +42,20 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     this._currentOrderHash.timeout = setTimeout(() => {
       this._currentOrderHash.hash = undefined;
     }, 1000 * 60);
+  }
+
+  get isExpiredOrder() {
+    return this._expiredOrder.isExpired;
+  }
+
+  set isExpiredOrder(isExpired) {
+    clearTimeout(this._expiredOrder.timeout);
+    this._expiredOrder.isExpired = isExpired;
+    if (!isExpired) {
+      this._expiredOrder.timeout = setTimeout(() => {
+        this._expiredOrder.isExpired = true;
+      }, 1000 * 60);
+    }
   }
 
   constructor(
@@ -102,7 +117,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
   protected async checkTransactions() {
     while (true) {
-      if (!this.currentOrderHash && this.accountBalance >= this.minBalance) {
+      if (this.isExpiredOrder && !this.currentOrderHash && this.accountBalance >= this.minBalance) {
         const transaction: ITransaction = await this.client
           .send(TransactionPattern.FIND_ONE, {
             query: {
@@ -117,19 +132,24 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
         if (transaction.id) {
           try {
-            const order = await this.createOrder(this.prepareTransaction(transaction));
+            const data = this.prepareTransaction(transaction);
+            const isExpiredPreviousOrder = await this.checkExpiredOrder(data, transaction.id);
 
-            await this.client
-              .send(TransactionPattern.UPDATE_ONE, {
-                query: { id: transaction.id },
-                update: {
-                  operation: order.transactionHash,
-                  status: TransactionStatusType.INIT,
-                },
-              })
-              .toPromise();
+            if (isExpiredPreviousOrder) {
+              const order = await this.createOrder(data);
 
-            this.currentOrderHash = order.transactionHash;
+              await this.client
+                .send(TransactionPattern.UPDATE_ONE, {
+                  query: { id: transaction.id },
+                  update: {
+                    operation: order.transactionHash,
+                    status: TransactionStatusType.INIT,
+                  },
+                })
+                .toPromise();
+
+              this.currentOrderHash = order.transactionHash;
+            }
           } catch (e) {
             this.currentOrderHash = null;
             this.logger.error(
@@ -155,6 +175,59 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       commission: BigInt(transaction.commission).toString(),
       currency,
     };
+  }
+
+  private async setExpiredOrder(address: string) {
+    const encoded = this.contract.methods.setExpiredOrder(address).encodeABI();
+
+    const block = await this.web3.eth.getBlock('latest');
+    let gasLimit = _.round(block.gasLimit / block.transactions.length);
+
+    if (gasLimit === Infinity || !gasLimit) {
+      gasLimit = 500000;
+    }
+
+    const txCount = await this.web3.eth.getTransactionCount(this.ownerAddress, 'latest');
+
+    const tx = {
+      gas: gasLimit,
+      gasPrice: 15000000000,
+      from: this.ownerAddress,
+      to: this.contractConfig.address,
+      data: encoded,
+      nonce: txCount,
+    };
+
+    const signed = await this.web3.eth.accounts.signTransaction(tx, this.ownerPrivateKey);
+    return this.web3.eth.sendSignedTransaction(signed.rawTransaction);
+  }
+
+  protected async checkExpiredOrder(data: ISmartWithdraw, transactionId) {
+    const order = await this.contract.methods.orders(data.walletAddress).call();
+    if (order && !order.isExpired) {
+      const condition =
+        order.amountRecipient === data.amount &&
+        order.amountCommision === data.commission &&
+        order.currency === data.currency;
+
+      if (condition) {
+        await this.client
+          .send(TransactionPattern.UPDATE_ONE, {
+            query: { id: transactionId },
+            update: {
+              status: TransactionStatusType.CREATED,
+            },
+          })
+          .toPromise();
+      } else {
+        await this.setExpiredOrder(data.walletAddress);
+        this.isExpiredOrder = false;
+      }
+
+      return false;
+    }
+
+    return true;
   }
 
   async createOrder(data: ISmartWithdraw) {
@@ -222,6 +295,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
                 if (smart.transactionHash === this.currentOrderHash) {
                   this.currentOrderHash = null;
                 }
+
+                this.isExpiredOrder = smart.event === SmartEventType.EXPIRED_ORDER;
 
                 this.client.emit(SmartStatsEventPattern.NEW, smart).toPromise();
               }
