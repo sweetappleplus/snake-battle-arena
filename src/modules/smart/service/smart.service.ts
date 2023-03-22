@@ -117,24 +117,38 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
         if (transaction.id) {
           try {
+            let transactionUpdate = {};
             const data = this.prepareTransaction(transaction);
-            const isExpiredPreviousOrder = await this.checkExpiredOrder(data, transaction.id);
+            const checkOrder = await this.contract.methods.orders(data.walletAddress).call();
 
-            if (isExpiredPreviousOrder) {
+            if (checkOrder && !checkOrder.isExpired) {
+              const condition =
+                checkOrder.amountRecipient === data.amount &&
+                checkOrder.amountCommision === data.commission &&
+                checkOrder.currency === data.currency;
+
+              if (condition) {
+                transactionUpdate = { status: TransactionStatusType.CREATED };
+              } else {
+                const expireOrder = await this.setExpiredOrder(data.walletAddress);
+                this.currentHash = expireOrder.transactionHash;
+              }
+            } else {
               const order = await this.createOrder(data);
-
-              await this.client
-                .send(TransactionPattern.UPDATE_ONE, {
-                  query: { id: transaction.id },
-                  update: {
-                    operation: order.transactionHash,
-                    status: TransactionStatusType.INIT,
-                  },
-                })
-                .toPromise();
-
               this.currentHash = order.transactionHash;
+
+              transactionUpdate = {
+                operation: order.transactionHash,
+                status: TransactionStatusType.INIT,
+              };
             }
+
+            await this.client
+              .send(TransactionPattern.UPDATE_ONE, {
+                query: { id: transaction.id },
+                update: transactionUpdate,
+              })
+              .toPromise();
           } catch (e) {
             this.currentHash = null;
             this.logger.error(
@@ -160,34 +174,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       commission: BigInt(transaction.commission).toString(),
       currency,
     };
-  }
-
-  protected async checkExpiredOrder(data: ISmartWithdraw, transactionId) {
-    const order = await this.contract.methods.orders(data.walletAddress).call();
-    if (order && !order.isExpired) {
-      const condition =
-        order.amountRecipient === data.amount &&
-        order.amountCommision === data.commission &&
-        order.currency === data.currency;
-
-      if (condition) {
-        await this.client
-          .send(TransactionPattern.UPDATE_ONE, {
-            query: { id: transactionId },
-            update: {
-              status: TransactionStatusType.CREATED,
-            },
-          })
-          .toPromise();
-      } else {
-        const expireOrder = await this.setExpiredOrder(data.walletAddress);
-        this.currentHash = expireOrder.transactionHash;
-      }
-
-      return false;
-    }
-
-    return true;
   }
 
   protected async sendSignedTransaction(encoded) {
