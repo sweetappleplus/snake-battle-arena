@@ -22,4 +22,9 @@ export class TransactionEventController {
   withdrawal(dto: ISmartEvent) {
     return this.service.withdrawal(dto);
   }
+
+  @CatcherEventPattern(TransactionEventPattern.EXPIRED)
+  expired(dto: ISmartEvent) {
+    return this.service.expired(dto);
+  }
 }

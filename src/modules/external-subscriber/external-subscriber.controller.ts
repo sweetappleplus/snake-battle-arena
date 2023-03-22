@@ -23,6 +23,9 @@ export class ExternalSubscriberController {
       case SmartEventType.WITHDRAWAL:
         this.eventEmitter.emit(TransactionEventPattern.WITHDRAWAL, dto);
         break;
+      // case SmartEventType.EXPIRED_ORDER:
+      //   this.eventEmitter.emit(TransactionEventPattern.EXPIRED, dto);
+      //   break;
       default:
         this.eventEmitter.emit(SmartStatsEventPattern.NEW, dto);
         break;

@@ -78,6 +78,10 @@ export abstract class BaseService<E, T extends BaseEntity & E> {
       fullQuery.join = join;
     }
 
+    if (options?.order) {
+      fullQuery.order = options.order;
+    }
+
     const entity = await this.repository.findOne(fullQuery);
     return this.toPlain(entity, options);
   }

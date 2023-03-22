@@ -11,5 +11,7 @@ export enum TransactionStatusType {
   INIT = 'init',
   CREATED = 'created',
   SUCCESS = 'success',
+  AWAIT_EXPIRED = 'await_expired',
+  EXPIRED = 'expired',
   CANCELED = 'canceled',
 }

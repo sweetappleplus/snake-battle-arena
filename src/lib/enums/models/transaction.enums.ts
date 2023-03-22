@@ -10,4 +10,5 @@ export enum TransactionEventPattern {
   INIT_ORDER = 'transaction.init.order',
   CREATE_ORDER = 'transaction.create.order',
   WITHDRAWAL = 'transaction.withdrawal',
+  EXPIRED = 'transaction.expired',
 }

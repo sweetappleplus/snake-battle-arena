@@ -10,7 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import _ from 'lodash';
 import { ConfigService } from '@nestjs/config';
-import { SmartEventType } from '../../../lib/enums/models/smart-event.enums';
+import { SmartEventPattern, SmartEventType } from '../../../lib/enums/models/smart-event.enums';
 import { SmartStatsEventPattern } from '../../../lib/enums/models/smart-stats.enums';
 import { ITransaction } from '../../../lib/interfaces/models/transaction.interface';
 import { TransactionPattern } from '../../../lib/enums/models/transaction.enums';
@@ -136,6 +136,47 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
               `ERROR: ${JSON.stringify(e)}.\n` + 'Service: smart-stats\n' + 'Method: createOrder.\n' + `Exception:${e}`,
             );
 
+            // await this.setExpiredOrder(transaction.account.walletAddress);
+
+            if (/Transaction has been reverted by the EVM/.test(e.message) && e.receipt) {
+              // const tokens = this.configService.get('web3.tokens');
+              // const currency = tokens[transaction.currency];
+              //
+              // const smartEvent: ISmartEvent = await this.client
+              //   .send(SmartEventPattern.FIND_ONE, {
+              //     query: {
+              //       event: SmartEventType.CREATE_ORDER,
+              //       recipient: transaction.account.walletAddress,
+              //       amountRecipient: transaction.amount,
+              //       amountCommision: transaction.commission,
+              //       currency,
+              //     },
+              //   })
+              //   .toPromise();
+              //
+              // if (smartEvent && !_.isEmpty(smartEvent)) {
+              //   await this.client
+              //     .send(TransactionPattern.UPDATE_ONE, {
+              //       query: {
+              //         id: transaction.id,
+              //       },
+              //       update: { operation: smartEvent.transactionHash, status: TransactionStatusType.CREATED },
+              //     })
+              //     .toPromise();
+              // } else {
+              //   await this.setExpiredOrder(transaction.account.walletAddress);
+              //
+              //   // await this.client
+              //   //   .send(TransactionPattern.UPDATE_ONE, {
+              //   //     query: {
+              //   //       id: transaction.id,
+              //   //     },
+              //   //     update: { status: TransactionStatusType.AWAIT_EXPIRED },
+              //   //   })
+              //   //   .toPromise();
+              // }
+            }
+
             await new Promise((resolve) => setTimeout(resolve, 5000));
           }
         }
@@ -195,6 +236,32 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     return this.web3.eth.sendSignedTransaction(signed.rawTransaction);
   }
 
+  // private async setExpiredOrder(address: string) {
+  //   const orders = await this.contract.methods.orders('0x0AC461FA068893295dEe8267A76cADd71BC6fbfC').call();
+  //   const encoded = this.contract.methods.setExpiredOrder(address).encodeABI();
+  //
+  //   const block = await this.web3.eth.getBlock('latest');
+  //   let gasLimit = _.round(block.gasLimit / block.transactions.length);
+  //
+  //   if (gasLimit === Infinity || !gasLimit) {
+  //     gasLimit = 500000;
+  //   }
+  //
+  //   const txCount = await this.web3.eth.getTransactionCount(this.ownerAddress, 'latest');
+  //
+  //   const tx = {
+  //     gas: gasLimit,
+  //     gasPrice: 15000000000,
+  //     from: this.ownerAddress,
+  //     to: this.contractConfig.address,
+  //     data: encoded,
+  //     nonce: txCount,
+  //   };
+  //
+  //   const signed = await this.web3.eth.accounts.signTransaction(tx, this.ownerPrivateKey);
+  //   return this.web3.eth.sendSignedTransaction(signed.rawTransaction);
+  // }
+
   private async listenEvents() {
     let fromBlock = await this.initFromBlock();
 
@@ -215,8 +282,19 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
         if (fromBlock !== toBlock && fromBlock < toBlock) {
           const smarts = await this.contract.getPastEvents('AllEvents', { fromBlock, toBlock });
-          if (smarts?.length) {
-            for (const smart of smarts) {
+          await Promise.all(
+            _.map(smarts, async (smart) => {
+              try {
+                await this.client
+                  .send(SmartEventPattern.CREATE, {
+                    externalId: smart.id,
+                    transactionHash: smart.transactionHash,
+                    blockNumber: smart.blockNumber,
+                    event: smart.event,
+                    ...smart.returnValues,
+                  })
+                  .toPromise();
+              } catch (e) {}
               this.logger.log(smart);
               if (_.includes(_.values(SmartEventType), smart.event)) {
                 if (smart.transactionHash === this.currentOrderHash) {
@@ -225,8 +303,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
                 this.client.emit(SmartStatsEventPattern.NEW, smart).toPromise();
               }
-            }
-          }
+            }),
+          );
 
           await this.updateOne({}, { lastBlock: toBlock + 1 });
 

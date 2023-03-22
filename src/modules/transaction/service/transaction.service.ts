@@ -117,6 +117,23 @@ export class TransactionService extends BaseService<ITransaction, Transaction> i
     );
   }
 
+  async expired(data: ISmartEvent): Promise<ITransaction> {
+    const { recipient: walletAddress } = data.returnValues;
+
+    const accountDb: IAccount = await this.client
+      .send(AccountPattern.FIND_ONE_OR_EXCEPTION, { query: { walletAddress } })
+      .toPromise();
+
+    // todo возврат средств
+
+    return super.updateOne(
+      { account: accountDb.id, status: TransactionStatusType.AWAIT_EXPIRED },
+      {
+        status: TransactionStatusType.EXPIRED,
+      },
+    );
+  }
+
   async withdrawal(data: ISmartEvent): Promise<ITransaction> {
     const { recipient: walletAddress, amountRecipient: amount } = data.returnValues;
 

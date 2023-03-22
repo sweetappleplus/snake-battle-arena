@@ -19,6 +19,8 @@ export interface ITransactionService {
 
   withdrawal(data: ISmartEvent): Promise<ITransaction>;
 
+  expired(data: ISmartEvent): Promise<ITransaction>;
+
   withdraw(data: ITransactionWithdraw, account: IAccount): Promise<ITransaction>;
 
   notSuccessTransaction(account: IAccount): Promise<ITransaction | undefined>;

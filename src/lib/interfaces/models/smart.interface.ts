@@ -1,7 +1,7 @@
 import { IEntity } from '../entity.interface';
 
-export interface ISmartEventBase {
+export interface ISmartBase {
   lastBlock: number;
 }
 
-export interface ISmart extends ISmartEventBase, IEntity {}
+export interface ISmart extends ISmartBase, IEntity {}

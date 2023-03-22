@@ -20,6 +20,7 @@ import { BattleGameModule } from './modules/battleGame/battleGame.module';
 import { SmartModule } from './modules/smart/smart.module';
 import { ExternalSubscriberModule } from './modules/external-subscriber/external-subscriber.module';
 import { ScoreStatsModule } from './modules/scoreStats/score-stats.module';
+import { SmartEventModule } from './modules/smart-event/smart-event.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { ScoreStatsModule } from './modules/scoreStats/score-stats.module';
     TransactionModule,
     ScoreStatsModule,
     SmartModule,
+    SmartEventModule,
     MigrationModule.register({ migrations }),
   ],
 })

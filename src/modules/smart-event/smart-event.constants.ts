@@ -1,0 +1,1 @@
+export const SMART_EVENT_CLIENT = 'SMART_EVENT_CLIENT';

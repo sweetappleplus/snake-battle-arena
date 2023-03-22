@@ -5,4 +5,7 @@ export class BaseServiceOptionsDto implements IBaseServiceOptions {
   @IsOptional()
   @IsString({ each: true })
   include?: string[];
+
+  @IsOptional()
+  order?: any;
 }
