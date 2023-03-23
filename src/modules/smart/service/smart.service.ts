@@ -116,9 +116,10 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           .toPromise();
 
         if (transaction.id) {
+          const data = this.prepareTransaction(transaction);
+
           try {
             let transactionUpdate = {};
-            const data = this.prepareTransaction(transaction);
             const checkOrder = await this.contract.methods.orders(data.walletAddress).call();
 
             if (checkOrder && !checkOrder.isExpired) {
@@ -155,6 +156,11 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
               `ERROR: ${JSON.stringify(e)}.\n` + 'Service: smart-stats\n' + 'Method: createOrder.\n' + `Exception:${e}`,
             );
 
+            if (/order not expired/.test(e.message)) {
+              const expireOrder = await this.setExpiredOrder(data.walletAddress);
+              this.currentHash = expireOrder.transactionHash;
+            }
+
             await new Promise((resolve) => setTimeout(resolve, 5000));
           }
         }
@@ -176,53 +182,41 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     };
   }
 
-  protected async sendSignedTransaction(contractMethod) {
-    // const block = await this.web3.eth.getBlock('latest');
-    // let gasLimit = _.round(block.gasLimit / block.transactions.length);
-    //
-    // if (gasLimit === Infinity || !gasLimit) {
-    //   gasLimit = 500000;
-    // }
-
-    const gas = await contractMethod.estimateGas({ from: this.ownerAddress });
+  protected async sendContractMethod(tx) {
+    const gas = await tx.estimateGas({ from: this.ownerAddress });
     const gasPrice = await this.web3.eth.getGasPrice();
-
     const txCount = await this.web3.eth.getTransactionCount(this.ownerAddress, 'latest');
 
-    const tx = {
-      gas: gas,
-      gasPrice: gasPrice,
+    const txParams = {
       from: this.ownerAddress,
-      to: this.contractConfig.address,
-      data: contractMethod.encodeABI(),
-      nonce: txCount,
+      gas,
+      gasPrice,
+      txCount,
     };
 
-    this.logger.log(tx);
+    this.logger.log(txParams);
 
-    const signed = await this.web3.eth.accounts.signTransaction(tx, this.ownerPrivateKey);
-    return this.web3.eth.sendSignedTransaction(signed.rawTransaction);
+    return tx.send(txParams);
   }
 
   private async setExpiredOrder(address: string) {
-    const expiredOrder = this.contract.methods.setExpiredOrder(address);
-
-    return this.sendSignedTransaction(expiredOrder);
+    const tx = this.contract.methods.setExpiredOrder(address);
+    return this.sendContractMethod(tx);
   }
 
   async createOrder(data: ISmartWithdraw) {
     const { walletAddress, amount, commission, currency } = data;
     this.logger.log(data);
 
-    let createOrder;
+    let tx;
 
     if (currency) {
-      createOrder = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission, currency);
+      tx = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission, currency);
     } else {
-      createOrder = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission);
+      tx = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission);
     }
 
-    return this.sendSignedTransaction(createOrder);
+    return this.sendContractMethod(tx);
   }
 
   private async listenEvents() {
