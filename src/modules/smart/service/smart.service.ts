@@ -194,18 +194,18 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       nonce: txCount,
     };
 
-    this.logger.log(txParams);
-
     return tx.send(txParams);
   }
 
   private async setExpiredOrder(address: string) {
+    this.logger.log('setExpiredOrder', address);
     const tx = this.contract.methods.setExpiredOrder(address);
     return this.sendContractMethod(tx);
   }
 
   async createOrder(data: ISmartWithdraw) {
     const { walletAddress, amount, commission, currency } = data;
+    this.logger.log('createOrder', data);
 
     let tx;
 
