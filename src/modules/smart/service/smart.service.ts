@@ -176,22 +176,25 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     };
   }
 
-  protected async sendSignedTransaction(encoded) {
-    const block = await this.web3.eth.getBlock('latest');
-    let gasLimit = _.round(block.gasLimit / block.transactions.length);
+  protected async sendSignedTransaction(contractMethod) {
+    // const block = await this.web3.eth.getBlock('latest');
+    // let gasLimit = _.round(block.gasLimit / block.transactions.length);
+    //
+    // if (gasLimit === Infinity || !gasLimit) {
+    //   gasLimit = 500000;
+    // }
 
-    if (gasLimit === Infinity || !gasLimit) {
-      gasLimit = 500000;
-    }
+    const gas = await contractMethod.estimateGas({ from: this.ownerAddress });
+    const gasPrice = await this.web3.eth.getGasPrice();
 
     const txCount = await this.web3.eth.getTransactionCount(this.ownerAddress, 'latest');
 
     const tx = {
-      gas: gasLimit,
-      gasPrice: 15000000000,
+      gas: gas,
+      gasPrice: gasPrice,
       from: this.ownerAddress,
       to: this.contractConfig.address,
-      data: encoded,
+      data: contractMethod.encodeABI(),
       nonce: txCount,
     };
 
@@ -202,26 +205,24 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   }
 
   private async setExpiredOrder(address: string) {
-    const encoded = this.contract.methods.setExpiredOrder(address).encodeABI();
+    const expiredOrder = this.contract.methods.setExpiredOrder(address);
 
-    return this.sendSignedTransaction(encoded);
+    return this.sendSignedTransaction(expiredOrder);
   }
 
   async createOrder(data: ISmartWithdraw) {
     const { walletAddress, amount, commission, currency } = data;
     this.logger.log(data);
 
-    let encoded;
+    let createOrder;
 
     if (currency) {
-      encoded = this.contract.methods
-        .createOrder(walletAddress, amount, this.ownerAddress, commission, currency)
-        .encodeABI();
+      createOrder = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission, currency);
     } else {
-      encoded = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission).encodeABI();
+      createOrder = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission);
     }
 
-    return this.sendSignedTransaction(encoded);
+    return this.sendSignedTransaction(createOrder);
   }
 
   private async listenEvents() {
