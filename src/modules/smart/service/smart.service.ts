@@ -191,7 +191,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       from: this.ownerAddress,
       gas,
       gasPrice,
-      txCount,
+      nonce: txCount,
     };
 
     this.logger.log(txParams);
