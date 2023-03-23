@@ -206,7 +206,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
   async createOrder(data: ISmartWithdraw) {
     const { walletAddress, amount, commission, currency } = data;
-    this.logger.log(data);
 
     let tx;
 
