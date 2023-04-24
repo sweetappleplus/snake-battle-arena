@@ -198,7 +198,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       nonce: txCount,
     };
 
-    this.logger.log(tx);
+    this.logger.log('sendSignedTransaction tx => ' + JSON.stringify(tx));
 
     const signed = await this.web3.eth.accounts.signTransaction(tx, this.ownerPrivateKey);
     return this.web3.eth.sendSignedTransaction(signed.rawTransaction);
@@ -247,7 +247,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           const smarts = await this.contract.getPastEvents('AllEvents', { fromBlock, toBlock });
           if (smarts?.length) {
             for (const smart of smarts) {
-              this.logger.log(smart);
+              this.logger.log('listenWeb3Events smart => ' + JSON.stringify(smart));
               if (_.includes(_.values(SmartEventType), smart.event)) {
                 if (smart.transactionHash === this.currentHash) {
                   this.currentHash = null;
