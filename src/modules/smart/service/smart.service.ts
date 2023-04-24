@@ -130,8 +130,18 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
               if (condition) {
                 transactionUpdate = { status: TransactionStatusType.CREATED };
               } else {
-                const expireOrder = await this.setExpiredOrder(data.walletAddress);
-                this.currentHash = expireOrder.transactionHash;
+                try {
+                  const expireOrder = await this.setExpiredOrder(data.walletAddress);
+                  this.currentHash = expireOrder.transactionHash;
+                } catch (e) {
+                  this.logger.error(
+                    `ERROR: ${JSON.stringify(e)}.\n` +
+                      'Service: smart-stats\n' +
+                      'Method: setExpiredOrder.\n' +
+                      `Exception:${e}`,
+                  );
+                  throw new Error(e);
+                }
               }
             } else {
               const order = await this.createOrder(data);
