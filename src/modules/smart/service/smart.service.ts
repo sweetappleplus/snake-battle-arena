@@ -237,8 +237,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           continue;
         }
 
-        if (currentBlock - fromBlock > 3000) {
-          toBlock = fromBlock + 2000;
+        if (currentBlock - fromBlock > 1000) {
+          toBlock = fromBlock + 1000;
         } else {
           toBlock = currentBlock - 1;
         }
