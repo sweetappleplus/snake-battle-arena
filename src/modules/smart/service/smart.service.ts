@@ -222,7 +222,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
   async createOrder(data: ISmartWithdraw) {
     const { walletAddress, amount, commission, currency } = data;
-    this.logger.log(data);
+    this.logger.log('createOrder data => ' + JSON.stringify(data));
 
     let createOrder;
 
@@ -247,8 +247,8 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           continue;
         }
 
-        if (currentBlock - fromBlock > 1000) {
-          toBlock = fromBlock + 1000;
+        if (currentBlock - fromBlock > 500) {
+          toBlock = fromBlock + 500;
         } else {
           toBlock = currentBlock - 1;
         }
