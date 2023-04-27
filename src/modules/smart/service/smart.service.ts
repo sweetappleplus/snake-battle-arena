@@ -63,13 +63,17 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
 
   @Cron(CronExpression.EVERY_MINUTE)
   async checkAccountBalance() {
-    this.accountBalance = BigInt(await this.web3.eth.getBalance(this.ownerAddress));
+    try {
+      this.accountBalance = BigInt(await this.web3.eth.getBalance(this.ownerAddress));
 
-    const accountBalanceFromWei = parseFloat(this.web3.utils.fromWei(this.accountBalance.toString()));
-    const minBalanceFromWei = parseFloat(this.web3.utils.fromWei(this.minBalance.toString()));
-    this.logger.log(
-      `Admin balance =>  ${accountBalanceFromWei}, left ~ ${accountBalanceFromWei / minBalanceFromWei} transactions`,
-    );
+      const accountBalanceFromWei = parseFloat(this.web3.utils.fromWei(this.accountBalance.toString()));
+      const minBalanceFromWei = parseFloat(this.web3.utils.fromWei(this.minBalance.toString()));
+      this.logger.log(
+        `Admin balance =>  ${accountBalanceFromWei}, left ~ ${accountBalanceFromWei / minBalanceFromWei} transactions`,
+      );
+    } catch (e) {
+      this.logger.error(`Error checkAccountBalance => ${JSON.stringify(e)}`);
+    }
   }
 
   @Cron(CronExpression.EVERY_MINUTE)
@@ -83,20 +87,24 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
       .toPromise();
 
     for (const transaction of transactions) {
-      const externalTransaction = await this.web3.eth.getTransactionReceipt(transaction.operation);
-      let status;
-      if (externalTransaction?.status) {
-        status = TransactionStatusType.CREATED;
-      } else {
-        status = TransactionStatusType.AWAIT;
-      }
+      try {
+        const externalTransaction = await this.web3.eth.getTransactionReceipt(transaction.operation);
+        let status;
+        if (externalTransaction?.status) {
+          status = TransactionStatusType.CREATED;
+        } else {
+          status = TransactionStatusType.AWAIT;
+        }
 
-      await this.client
-        .send(TransactionPattern.UPDATE_ONE, {
-          query: { id: transaction.id },
-          update: { status },
-        })
-        .toPromise();
+        await this.client
+          .send(TransactionPattern.UPDATE_ONE, {
+            query: { id: transaction.id },
+            update: { status },
+          })
+          .toPromise();
+      } catch (e) {
+        this.logger.error(`Error checkInitTransaction => ${JSON.stringify(e)}`);
+      }
     }
   }
 
@@ -215,24 +223,32 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   }
 
   private async setExpiredOrder(address: string) {
-    const expiredOrder = this.contract.methods.setExpiredOrder(address);
+    try {
+      const expiredOrder = this.contract.methods.setExpiredOrder(address);
 
-    return this.sendSignedTransaction(expiredOrder);
+      return this.sendSignedTransaction(expiredOrder);
+    } catch (e) {
+      this.logger.error(`Error sendSignedTransaction => ${JSON.stringify(e)}`);
+    }
   }
 
   async createOrder(data: ISmartWithdraw) {
-    const { walletAddress, amount, commission, currency } = data;
-    this.logger.log('createOrder data => ' + JSON.stringify(data));
+    try {
+      const { walletAddress, amount, commission, currency } = data;
+      this.logger.log('createOrder data => ' + JSON.stringify(data));
 
-    let createOrder;
+      let createOrder;
 
-    if (currency) {
-      createOrder = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission, currency);
-    } else {
-      createOrder = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission);
+      if (currency) {
+        createOrder = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission, currency);
+      } else {
+        createOrder = this.contract.methods.createOrder(walletAddress, amount, this.ownerAddress, commission);
+      }
+
+      return this.sendSignedTransaction(createOrder);
+    } catch (e) {
+      this.logger.error(`Error sendSignedTransaction => ${JSON.stringify(e)}`);
     }
-
-    return this.sendSignedTransaction(createOrder);
   }
 
   private async listenEvents() {
@@ -288,8 +304,12 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
   private async initFromBlock() {
     let model = await this.repository.findOne({});
     if (!model) {
-      const currentBlockNumber = await this.web3.eth.getBlockNumber();
-      model = await this.create({ lastBlock: currentBlockNumber });
+      try {
+        const currentBlockNumber = await this.web3.eth.getBlockNumber();
+        model = await this.create({ lastBlock: currentBlockNumber });
+      } catch (e) {
+        this.logger.error(`Error getBlockNumber => ${JSON.stringify(e)}`);
+      }
     }
 
     return model.lastBlock;
