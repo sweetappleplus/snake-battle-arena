@@ -129,7 +129,7 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
             const data = this.prepareTransaction(transaction);
             const checkOrder = await this.contract.methods.orders(data.walletAddress).call();
 
-            if (checkOrder && !checkOrder.isExpired) {
+            if (checkOrder && !checkOrder.isExpired && !this.isFailCheckOrder(checkOrder)) {
               const condition =
                 checkOrder.amountRecipient === data.amount &&
                 checkOrder.amountCommision === data.commission &&
@@ -148,7 +148,6 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
                       'Method: setExpiredOrder.\n' +
                       `Exception:${e}`,
                   );
-                  throw new Error(e);
                 }
               }
             } else {
@@ -313,6 +312,17 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
     }
 
     return model.lastBlock;
+  }
+
+  private isFailCheckOrder(order) {
+    const failData = {
+      amountRecipient: '0',
+      recipientCommision: '0x0000000000000000000000000000000000000000',
+      amountCommision: '0',
+      currency: '0x0000000000000000000000000000000000000000',
+    };
+
+    return _.isEqual(failData, _.pick(order, ['amountRecipient', 'recipientCommision', 'amountCommision', 'currency']));
   }
 
   private async connectWeb3(): Promise<void> {
