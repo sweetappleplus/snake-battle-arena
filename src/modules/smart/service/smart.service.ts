@@ -247,14 +247,15 @@ export class SmartService extends BaseService<ISmart, Smart> implements ISmartSe
           continue;
         }
 
-        if (currentBlock - fromBlock > 500) {
-          toBlock = fromBlock + 500;
+        if (currentBlock - fromBlock > 100) {
+          toBlock = fromBlock + 100;
         } else {
           toBlock = currentBlock - 1;
         }
 
         if (fromBlock !== toBlock && fromBlock < toBlock) {
           const smarts = await this.contract.getPastEvents('AllEvents', { fromBlock, toBlock });
+
           if (smarts?.length) {
             for (const smart of smarts) {
               this.logger.log('listenWeb3Events smart => ' + JSON.stringify(smart));
